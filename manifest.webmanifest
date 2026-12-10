@@ -1,0 +1,1 @@
+{"name": "ByggMängd AI", "short_name": "ByggMängd", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#eef2f5", "theme_color": "#153341", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
