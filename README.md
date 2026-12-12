@@ -1,4 +1,4 @@
-# ByggMängd AI 0.5.14
+# ByggMängd AI 0.5.14.2
 
 Utvecklingsversion. Servera roten inklusive src och vendor över HTTPS eller lokalt med
 `python -m http.server 8000 --bind 127.0.0.1`. Öppna http://127.0.0.1:8000 på samma dator.
@@ -21,3 +21,16 @@ Använd Node 22+ och Python 3.12. Webbläsartesterna öppnar en tillfällig serv
 ENGINES=webkit väljer WebKit. WEBKIT_PATH och CHROMIUM_PATH kan ange egna körbara filer.
 Testerna skapar ritningar i minnet. Lägg aldrig kundritningar i Git.
 Se [rapporten](RAPPORT-0.5.14.md) för facit och testgränser.
+
+## Återläsning i 0.5.14.2
+
+Kör även `python tests/restart.py` och `python tests/archive_batch.py` från roten.
+Testerna använder nya isolerade webbläsarkontexter med genererade PDF-filer.
+R06–R09 täcker 64 av 80 filer, två nya fönster efter återkoppling, namnkonflikt,
+annat projekt-ID, misslyckad sparning och avbrott mellan IndexedDB och LocalStorage.
+
+I Ritningar → Visa arkivfiler kontrolleras SHA-256 samt namn och möjliga
+ritningsnummer i filnamn. Kontrollera själv projekt och revision innan
+återkoppling. Äldre arkivposter saknar projekt-ID. Appen läser inte
+ritningshuvuden för att avgöra vilken revision som gäller. Inga PDF-poster
+skrivs om vid återkoppling. Hela den valda fillistan sparas vid ett tillfälle.
