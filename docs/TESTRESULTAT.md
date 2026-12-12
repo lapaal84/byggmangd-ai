@@ -23,3 +23,24 @@ Chromium, samma 80 syntetiska PDF-filer och 117 sidor, isolerad profil, en körn
 4. Följ kontrollväggen i utbyggnaden genom flera dörrar. Kontrollera vardera smygen, mellanpartier, avdrag, typ, knutpunkter och materialavslut. Jämför registrerade och preliminära mängder separat.
 5. Testa stående och liggande läge, pekstyrning och export av teknisk rapport till Filer. Vid omstart, dokumentera version före och efter och rapportera bara avidentifierade observationer. Kör inte upprepade krascher.
 6. Godkännande kräver stabilitet och verifierad väggrekonstruktion på fysisk iPad. Ingen pålitlig tids- eller RAM-uppskattning finns för användarens enhet.
+
+## Automatiska kontroller av appkod 7ce4427
+
+- Node kördes filvis. 12 kedjetester, 10 metriska tester, 24 referens- och säkerhetstester, 32 väggtester och 3 versionstester. Totalt 81 godkända och 0 underkända.
+- Ursprungskatalogen [cases.json](../tests/cases.json) har 46 mål. 12 aktiva inklusive D001 och D002 i webbläsare. 34 TODO räknas inte som körda. Nya tester utanför katalogen stänger inte automatiskt dessa mål.
+- WebKit och Chromium med iPad-profil i separata lokala testkontexter. Godkänt för PDF, ZIP, YV01, rendering, kalibrering, projekt-JSON, lokal lagring, material, CSV, omdöpta kopior, roterade vyer, A1/A3, kedjor, skalstock, axlar och lokala konflikter. Syntetiska väggar med 0/1/3/5 dörrar ger samma referensförslag som 0.5.16. Plan, K, fasad, sektion, typblad och öppningsförteckning ger 13,77 − 1,89 − 1,44 = 10,44 m² efter kontroll.
+- Godkänt för omstart, saknad fil, återhämtning efter tillfälligt arkivfel, uppgradering från 0.5.16, separat ursprung, lokal worker, manifest och simulerad uppdatering. tests/version_browser.py fick en äldre startsida, prövade igen och blockerade upprepade gamla svar med intakt lokal kontrollpost i båda motorerna. Verifierar en styrd navigering, inte iPadOS sessionsåterställning.
+
+## Reproduktion
+
+Använd isolerade testprofiler, syntetiska PDF-filer och Python-beroenden i [requirements.txt](../tests/requirements.txt). Kör från utvecklingsroten. APP_ROOT ska peka på lokal byggd testkatalog för version_browser.py. Sätt WEBKIT_PATH och CHROMIUM_PATH vid egna installationer. För tidigare motor anges PRIOR_HTML med motsvarande äldre skript bredvid som prior161-walls.js och prior161-wall-review.js.
+
+```sh
+set -e
+for test in tests/*.test.cjs tests/*-benchmark.cjs; do node "$test"; done
+for test in browser restart archive_batch views paper chains walls coordination load_resume pdf_workers version_browser; do python -B "tests/$test.py"; done
+EXTRA_PAGES=1 python -B tests/archive_batch.py
+python tools/check-memory.py
+```
+
+Testbyggnad och arkiv avgränsas enligt [arkitekturen](ARKITEKTUR.md). Externa miljö- och publiceringskontroller är separata från ovanstående regressionstester.
