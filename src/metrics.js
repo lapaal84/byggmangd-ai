@@ -66,6 +66,26 @@ function axesFor(local,rings,near,k){
   if(b)symbols.push({label,p})
   const hits=near(t,25).filter(s=>(b||s.style?.dash?.length)&&dist(...s)>60*k&&Math.min(...s.map(q=>dist(q,p)))<25*k&&Math.abs(dot(sub(p,s[0]),normal(unit(sub(s[1],s[0])))))<3*k)
   if(hits.length===1)axes.push({label,line:hits[0],ring:!!b})
+  else if(b){
+   // A single bubble may terminate a sequence of short dashes in either direction.
+   const rays=[]
+   for(const seed of near(t,32)){
+    if(dist(...seed)<3*k)continue
+    let u=unit(sub(seed[1],seed[0]))
+    if(dot(sub(seed[0],p),u)<0)u=u.map(x=>-x)
+    if(Math.abs(dot(sub(p,seed[0]),normal(u)))>1.5*k||rays.some(r=>dot(r.u,u)>.999))continue
+    const pieces=near(t,170).filter(l=>dist(...l)>2*k&&l.every(q=>Math.abs(dot(sub(q,p),normal(u)))<1.5*k))
+     .map(l=>l.map(q=>dot(sub(q,p),u)).sort((a,b)=>a-b)).filter(([x])=>x>0).sort((a,b)=>a[0]-b[0])
+    let end=0,count=0,ink=0
+    for(const [x,y] of pieces){
+     if(x-end>26*k)break
+     if(y<=end)continue
+     ink+=y-Math.max(x,end);end=y;count++
+    }
+    if(count>=3&&end>=60*k&&ink>.25*end)rays.push({u,end})
+   }
+   if(rays.length===1)axes.push({label,line:[p,move(p,rays[0].u,rays[0].end)],ring:true})
+  }
  }
  for(const a of symbols){
   const same=symbols.filter(b=>b.label===a.label&&dist(a.p,b.p)>60*k)
@@ -106,7 +126,7 @@ function consensus(dims,k){
  // Only one vote per geometrical span. A total and its parts are dependent.
  const votes=[]
  for(const d of dims){
-  if(d.ambiguous||d.bad||d.kind==='totalmått')continue
+  if(d.ambiguous||d.short||d.bad||d.kind==='totalmått')continue
   if(!votes.some(r=>Math.abs(dot(r.u,d.u))>.999&&[r.a,r.b].every(p=>[d.a,d.b].some(q=>Math.abs(dot(sub(p,q),d.u))<k))))votes.push(d)
  }
  const ratios=votes.map(d=>d.ratio).sort((a,b)=>a-b)
@@ -117,6 +137,105 @@ function consensus(dims,k){
 }
 function blocked(w,points){
  return !w||w.conflict||points.some(p=>!inside(w.bounds,p))||w.zones.some(b=>overlap(b,box(points)))
+}
+// Rank by drawing geometry first. Keep other endpoints for chain reconstruction.
+function candidatesAt(t,value,s,ticks,k,mm,u,n,x,off){
+ const len=dist(...s),out=[]
+ const left=ticks.filter(r=>r.q<x-.4*k).slice(-3),right=ticks.filter(r=>r.q>x+.4*k).slice(0,3)
+ const pairs=left.flatMap(a=>right.map(b=>[a,b]))
+ if(ticks.length>=2)pairs.push([ticks[0],ticks.at(-1)])
+ for(const [l,r] of pairs){
+  const width=r.q-l.q,delta=Math.abs(x-(r.q+l.q)/2)
+  const bounded=Math.abs(l.q)<k&&Math.abs(r.q-len)<k
+  const short=width<14*k
+  if(width<2*k||delta>Math.max(width*.17,short&&bounded?5*k:0))continue
+  const skipped=ticks.some(h=>h.q>l.q+k&&h.q<r.q-k)
+  const weak=[l,r].some(h=>!h.cross)
+  const suspect=short&&(!bounded||skipped||weak)
+  out.push({a:move(s[0],u,l.q),b:move(s[0],u,r.q),u,value,ratio:value/(width*mm),
+   helpers:[l.h,r.h],line:s,text:t.p,weak,short,suspect,skipped,bounded,
+   score:off+delta+(weak?2*k:0)+(skipped?4*k:0)+(suspect?3*k:0)})
+ }
+ return out
+}
+function choose(spans,k,guide){
+ const same=(a,b)=>[a.a,a.b].every(p=>Math.min(dist(p,b.a),dist(p,b.b))<.4*k)
+ spans.sort((a,b)=>a.score-b.score)
+ const options=[]
+ for(const s of spans){
+  if(!options.some(r=>same(s,r)))options.push(s)
+  if(options.length===8)break
+ }
+ const first=options[0]
+ // A guide can propose a better span. It cannot convert ambiguity into proof.
+ const better=guide&&!agrees(first.ratio,guide)&&options.find(r=>agrees(r.ratio,guide)&&!r.weak&&!r.suspect)
+ const d=better||first
+ const tied=options.some(r=>r!==d&&r.score<=first.score+2*k)
+ return {...d,options,alternate:d!==first,ambiguous:tied||d.weak||d.suspect||d.skipped||d!==first}
+}
+function buildChains(dims,k){
+ const chains=[],eps=.5*k
+ // Query endpoints in strips perpendicular to each total, bounded to adjacent rows.
+ const ends=[]
+ for(const owner of dims)for(const d of owner.options){
+  for(const [p,q] of [[d.a,d.b],[d.b,d.a]]){
+   const entry=[p,p]
+   entry.edge={owner,d,p,q}
+   ends.push(entry)
+  }
+ }
+ const nearby=index(ends,24*k)
+ for(const total of dims){
+  if(total.kind)continue
+  const solutions=[]
+  for(const main of total.options){
+   const n=normal(main.u),length=dist(main.a,main.b)
+   if(length<8*k)continue
+   const starts=nearby(pad(box([move(main.a,n,-65*k),move(main.a,n,65*k)]),eps))
+   const valid=({p,q,owner,d})=>owner!==total&&!owner.kind&&Math.abs(dot(d.u,main.u))>.9999&&
+    Math.abs(dot(sub(p,q),n))<=eps&&dot(sub(q,p),main.u)>eps&&dot(sub(q,main.b),main.u)<=eps
+   for(const {edge:start} of starts){
+    const shift=dot(sub(start.p,main.a),n)
+    if(Math.abs(shift)<3*k||Math.abs(shift)>65*k||!valid(start)||Math.abs(dot(sub(start.p,main.a),main.u))>eps)continue
+    const path=[],used=new Set()
+    let e=start
+    while(e&&!used.has(e.owner)){
+     used.add(e.owner);path.push(e)
+     if(dist(e.q,move(main.b,n,shift))<=eps){
+      if(path.length>=2){
+       const sum=path.reduce((a,x)=>a+x.d.value,0)
+       const members=[main,...path.map(x=>x.d)]
+       const coherent=members.every(d=>agrees(d.ratio,main.ratio))
+       const strong=members.every(d=>!d.weak&&!d.skipped&&!d.suspect)
+       if(coherent||strong)solutions.push({main,path,sum,coherent,match:Math.abs(sum-main.value)<=.5})
+      }
+      break
+     }
+     const next=nearby(pad(box([e.q]),eps)).map(r=>r.edge).filter(r=>valid(r)&&!used.has(r.owner)&&
+      dist(r.p,e.q)<=eps&&Math.abs(dot(sub(r.q,main.a),n)-shift)<=eps)
+     // Do not jump over a shared boundary to make a sum fit.
+     const candidates=next.filter(r=>!r.d.skipped)
+     e=candidates.length===1?candidates[0]:next.length===1?next[0]:null
+    }
+   }
+  }
+  const exact=solutions.filter(c=>c.match&&c.coherent)
+  const chosen=exact.length===1?exact[0]:solutions.length===1?solutions[0]:null
+  if(!chosen)continue
+  const {main,path,sum,match,coherent}=chosen
+  const parts=path.map(e=>e.owner)
+  const ids=[total,...parts]
+  if(!match&&ids.some(d=>d.ambiguous))continue
+  if(match&&!coherent)continue
+  function select(owner,d,kind){
+   Object.assign(owner,d,{kind,alternate:d!==owner.options[0],ambiguous:false,chain:chains.length})
+   if(!match)owner.bad='Delmått '+sum+' ≠ total '+main.value
+  }
+  select(total,main,'totalmått')
+  path.forEach(e=>select(e.owner,e.d,'delmått'))
+  chains.push({total,parts,sum,points:[path[0].p,...path.map(e=>e.q)]})
+ }
+ return chains
 }
 function analyze(lines,paths,text,v){
  const k=v.scale,mm=.0254*1000/72/k,query=index(lines,48*k)
@@ -169,6 +288,7 @@ function analyze(lines,paths,text,v){
   const local=text.filter(t=>inside(bounds,t.p)), dims=[],bars=[]
   const near=(t,d)=>query(pad(box([t.p]),d*k)).filter(s=>s.every(p=>inside(pad(bounds,k),p)))
   const axes=axesFor(local,rings,near,k)
+  const groups=[],cache=new Map()
   for(const t of local){
    const num=t.s.replace(/\s/g,'').replace(',','.')
    if(!/^\d+(?:\.\d+)?(?:mm|m)?$/i.test(num))continue
@@ -176,51 +296,36 @@ function analyze(lines,paths,text,v){
    const spans=[]
    for(const s of near(t,15)){
     const u=unit(sub(s[1],s[0])),n=normal(u),len=dist(...s)
-    if(len<5*k||Math.abs(dot(u,t.u))<.98)continue
+    if(len<2*k||Math.abs(dot(u,t.u))<.98)continue
     const x=dot(sub(t.p,s[0]),u),off=Math.abs(dot(sub(t.p,s[0]),n))
     if(off>14*k||x< -3*k||x>len+3*k)continue
-    const ticks=[]
+    let ticks=cache.get(s)
+    if(!ticks){
+    ticks=[]
     for(const h of query(pad(box(s),2*k))){
      if(dist(...h)<3*k||Math.abs(dot(unit(sub(h[1],h[0])),u))>.06)continue
      const [a,b]=h.map(p=>dot(sub(p,s[0]),n)).sort((a,b)=>a-b),q=dot(sub(h[0],s[0]),u)
-     if(a<=k&&b>=-k&&q>=-k&&q<=len+k)ticks.push({q,h})
+     if(a<=k&&b>=-k&&q>=-k&&q<=len+k)ticks.push({q,h,cross:a< -k&&b>k})
     }
-    ticks.sort((a,b)=>a.q-b.q)
+    ticks.sort((a,b)=>a.q-b.q||Number(b.cross)-Number(a.cross))
+    ticks=ticks.filter((r,i)=>!i||r.q-ticks[i-1].q>.25*k)
+    cache.set(s,ticks)
+    }
     if(value===0){
      const bar=scaleBar(t,s,ticks,local,mm,k)
      if(bar)bars.push(bar)
     }
     if(value<10||/^0\d/.test(num))continue
-    const left=ticks.filter(r=>r.q<x-k).at(-1),right=ticks.find(r=>r.q>x+k)
-    if(!left||!right)continue
-    const width=right.q-left.q,delta=Math.abs(x-(right.q+left.q)/2)
-    if(delta>width*.17)continue
-    spans.push({a:move(s[0],u,left.q),b:move(s[0],u,right.q),u,value,ratio:value/(width*mm),helpers:[left.h,right.h],line:s,text:t.p,score:off+delta,weak:[left,right].some(({h})=>h.every(p=>Math.abs(dot(sub(p,s[0]),n))<2*k)||!h.some(p=>dot(sub(p,s[0]),n)<-k)||!h.some(p=>dot(sub(p,s[0]),n)>k))})
+    spans.push(...candidatesAt(t,value,s,ticks,k,mm,u,n,x,off))
    }
-   spans.sort((a,b)=>a.score-b.score)
-   if(spans.length){
-    const d=spans[0]
-    d.ambiguous=d.weak||spans.some(r=>r!==d&&r.score<=d.score+2*k&&Math.abs(dist(r.a,r.b)-dist(d.a,d.b))>k)
-    dims.push(d)
-   }
+   if(spans.length)groups.push(spans)
   }
+  const guide=bars[0]?.ratio||tags[0]
+  for(const spans of groups)dims.push(choose(spans,k,guide))
   let conflict=new Set(tags).size>1||views.some(o=>o!==w&&overlap(pad(bounds,-k),o.bounds))
   const aligned=(p,q,u)=>Math.abs(dot(sub(p,q),u))<k
+  const chains=buildChains(dims,k)
   for(const d of dims){
-   const parts=dims.filter(r=>!d.ambiguous&&!r.ambiguous&&Math.abs(dot(sub(r.a,d.a),normal(d.u)))<65*k&&r!==d&&Math.abs(dot(d.u,r.u))>.999&&dist(r.a,r.b)<dist(d.a,d.b)-k)
-   let p=d.a,sum=0,chain=[]
-   for(let i=0;i<parts.length;i++){
-    const options=parts.flatMap(r=>[[r.a,r.b,r],[r.b,r.a,r]]).filter(([a,b])=>aligned(p,a,d.u)&&dot(sub(b,p),d.u)>k&&dot(sub(b,d.b),d.u)<=k)
-    if(options.length!==1)break
-    const [,end,r]=options[0];sum+=r.value;chain.push(r);p=end
-    if(aligned(p,d.b,d.u)){
-     if(chain.length>=2){
-      d.kind='totalmått';chain.forEach(r=>r.kind='delmått')
-      if(Math.abs(sum-d.value)>.5)for(const r of [d,...chain])r.bad='Delmått '+sum+' ≠ total '+d.value
-     }
-     break
-    }
-   }
    const labels=[d.a,d.b].map(p=>axes.find(a=>Math.abs(dot(unit(sub(a.line[1],a.line[0])),d.u))<.03&&aligned(a.line[0],p,d.u))?.label)
    if(labels.every(Boolean)&&labels[0]!==labels[1])d.axes=labels.join('–')
   }
@@ -253,8 +358,26 @@ function analyze(lines,paths,text,v){
   for(const d of dims){
    d.reason=d.bad||(d.ambiguous?'Osäker hjälplinje eller flera möjliga kopplingar':!agrees(d.ratio,scale)?'Avvikande skala, kontrollera kopplingen':!verified||conflict?'Skalan ej styrkt':'Stöds av geometrin')
    d.status=d.bad?'conflict':verified&&!conflict&&!d.ambiguous&&agrees(d.ratio,scale)?'ok':'uncertain'
+   if(d.status==='conflict')continue
+   if(d.kind&&!conflict&&verified){
+    d.reason='Gemensamma ändpunkter, delsumma och geometri styrkta'
+   }else if(d.ambiguous&&d.weak&&verified&&!agrees(d.ratio,scale)){
+    d.status='wrong';d.reason='Svag hjälplinje och avvikande längd'
+   }else if(!conflict&&verified&&agrees(d.ratio,scale)&&(d.weak||d.alternate)&&!d.suspect){
+    d.status='likely';d.reason='Rimlig längd, kopplingen behöver kontrolleras'
+   }else if(d.status==='ok'&&d.short&&!d.axes){
+    d.status='likely';d.reason='Kort mått utan oberoende stöd för ändpunkterna'
+   }
   }
-  Object.assign(w,{zones,support,paper,formats,alternatives,axes,dims,bars,scale,conflict,verified:verified&&!conflict,anchors,mm:mm*scale,k})
+  for(const c of chains)c.verified=[c.total,...c.parts].every(d=>d.status==='ok'&&!zones.some(b=>overlap(b,box([d.a,d.b]))))
+  // Geometry constraints only. Do not generate any wall records.
+  const wallSupport=chains.filter(c=>c.verified).map(c=>({
+   points:c.points,axis:c.total.u,offsetsMm:c.parts.reduce((a,d)=>[...a,a.at(-1)+d.value],[0]),
+   totalMm:c.sum,helpers:c.parts.map(d=>d.helpers)
+  }))
+  const stats={ok:0,likely:0,uncertain:0,wrong:0,conflict:0}
+  for(const d of dims)stats[d.status]++
+  Object.assign(w,{stats,chains,wallSupport,zones,support,paper,formats,alternatives,axes,dims,bars,scale,conflict,verified:verified&&!conflict,anchors,mm:mm*scale,k})
  }
  return {views,paths,query}
 }

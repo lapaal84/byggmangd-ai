@@ -1,14 +1,21 @@
 <!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ByggMängd AI</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#153341"><meta name="apple-mobile-web-app-capable" content="yes"><style>*{box-sizing:border-box}body{margin:0;background:#eef2f5;color:#18313e;font:16px system-ui}header{background:#153341;color:white;padding:24px}header h1{margin:0}main{max-width:1100px;margin:auto;padding:16px}section{background:white;border-radius:14px;padding:18px;margin:12px 0}nav{display:flex;gap:8px;flex-wrap:wrap}button,input,select{font:inherit;padding:12px;border:1px solid #c5d0d5;border-radius:8px}button{background:#153341;color:white;cursor:pointer}button.active{background:#b36b16}input,select{width:100%;background:white}label{display:block;font-size:13px;color:#526773}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:10px;border-bottom:1px solid #dce4e8}th{background:#edf3f5}small{color:#526773}.stats{display:flex;gap:16px;flex-wrap:wrap}.stats div{flex:1;background:#edf3f5;padding:16px;border-radius:10px;min-width:120px}.stats b{display:block;font-size:26px}h2{margin-top:0} .danger{background:#8c3838} [hidden]{display:none!important}.wallListFull{position:fixed!important;inset:64px 8px 8px!important;height:auto!important;max-height:none!important;background:#eef2f5;z-index:110;padding:12px;resize:none!important}.wallListExit{position:fixed;top:8px;right:12px;z-index:111}#rvAutoList:empty,.listTools:has(~ #rvAutoList:empty){display:none!important}
 #metricLegend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
 #metricLegend input{width:auto}
-</style><header><h1>ByggMängd AI <small style="color:#c5d7df">0.5.15.1</small></h1>Från grund till nock · Lokal prototyp</header><main><nav id="nav"></nav><section id="Projekt"><h2>Projekt</h2><label>Projektnamn<input id="project" value="Nytt projekt"></label><p>Importera PDF eller ZIP. Ritningarna analyseras lokalt i webbläsaren. Internet krävs för att ladda kodbiblioteken.</p><input type="file" id="files" multiple accept=".pdf,.zip,application/pdf,application/zip,application/x-zip-compressed"><div id="filelist"></div><p><button id="clearDrawings" class="danger">Rensa alla ritningar</button></p><small>Behåller registrerade mängder och materialregler.</small><p><button onclick="demo()">Ladda exempelprojekt</button> <button class="danger" onclick="resetAll()">Töm projekt</button></p><small>Exempelvärden är inte verkliga mängder. Projektdata sparas lokalt om webbläsaren tillåter det.</small></section><section id="Ritningar" hidden><h2>Ritningsanalys</h2><p id="progress" role="status">Kontrollerar lokalt PDF-arkiv…</p>
+</style><header><h1>ByggMängd AI <small style="color:#c5d7df">0.5.15.2</small></h1>Från grund till nock · Lokal prototyp</header><main><nav id="nav"></nav><section id="Projekt"><h2>Projekt</h2><label>Projektnamn<input id="project" value="Nytt projekt"></label><p>Importera PDF eller ZIP. Ritningarna analyseras lokalt i webbläsaren. Internet krävs för att ladda kodbiblioteken.</p><input type="file" id="files" multiple accept=".pdf,.zip,application/pdf,application/zip,application/x-zip-compressed"><div id="filelist"></div><p><button id="clearDrawings" class="danger">Rensa alla ritningar</button></p><small>Behåller registrerade mängder och materialregler.</small><p><button onclick="demo()">Ladda exempelprojekt</button> <button class="danger" onclick="resetAll()">Töm projekt</button></p><small>Exempelvärden är inte verkliga mängder. Projektdata sparas lokalt om webbläsaren tillåter det.</small></section><section id="Ritningar" hidden><h2>Ritningsanalys</h2><p id="progress" role="status">Kontrollerar lokalt PDF-arkiv…</p>
 <button id="retryArchive" disabled>Läs arkivet igen</button>
 <button id="showArchive" hidden>Visa arkivfiler</button>
 <div id="archiveLinks"></div><p>Tryck på en ritning i listan för att granska den.</p><div class="scroll" id="analysislist"></div><div class="fields"><label>Ritning och sida<select id="sheet"></select></label><label>Skala 1:<input id="scale" type="number" min="1" step="any" placeholder="Kontrollera skala"></label><label>Väggtyp<input id="measuretype" placeholder="YV01"></label><label>Plan<input id="measurefloor" value="10"></label><label>Vägghöjd (mm)<input id="measureheight" type="number" min="100" step="any" placeholder="2715"></label><label>Fönsteravdrag m²<input id="measurewin" type="number" min="0" value="0" step="any"></label><label>Dörravdrag m²<input id="measuredoor" type="number" min="0" value="0" step="any"></label><label>Känt referensmått (m)<input id="reference" type="number" min="0" step="any"></label></div><p><button id="showpage">Visa ritning</button> <button id="calibrate">Kalibrera två punkter</button> <button id="measure">Mät vägg mellan två punkter</button> <button id="suggest">Föreslå väggar från littera</button></p><p id="measurestatus">Välj ritning och kontrollera skalan.</p><div style="overflow:auto;max-height:70vh;background:#ddd"><canvas id="drawing" style="display:block;touch-action:pan-x pan-y"></canvas></div><h3>Automatisk väggsökning (experimentell)</h3><p>Hittar parallella vektorlinjer med väggliknande avstånd. Kontrollera skala, byggnad, plan och höjd innan sökning. Endast godkända förslag räknas. Öppningar måste kontrolleras separat.</p><div class="fields"><label>Byggnad<input id="autobuilding" placeholder="A"></label><label>Minsta väggtjocklek mm<input id="minthick" type="number" value="70"></label><label>Största väggtjocklek mm<input id="maxthick" type="number" value="500"></label></div><button id="autowalls">Sök vägglinjer på visad sida</button><p id="autostatus"></p><div id="autolist"></div><h3>Automatiska förslag (ej mängder)</h3><div class="scroll" id="suggestions"></div><small>Förslag är textträffar, inte verifierade väggar. Tryck på ett förslag för att välja littera och mät sedan väggens ändpunkter. Överlappande ritningar måste kontrolleras manuellt.</small></section><section id="Väggar" hidden><h2>Registrera vägg</h2><form id="wallform"><div class="fields"><label>Vägg-ID<input name="id" required placeholder="V001"></label><label>Väggtyp<input name="type" required placeholder="YV01"></label><label>Byggnad<input name="building" value="A"></label><label>Plan<input name="floor" value="10"></label><label>Längd (m)<input name="length" type="number" min="0.01" step="any" required></label><label>Höjd (m)<input name="height" type="number" min="0.01" step="any" required></label><label>Fönsteravdrag m²<input name="windows" type="number" min="0" step="any" value="0" required></label><label>Dörravdrag m²<input name="doors" type="number" min="0" step="any" value="0" required></label><label>Ritning<input name="source"></label><label>Mätmetod<select name="method"><option>Angivet mått</option><option>Skalenlig</option><option>Uppskattad</option></select></label></div><button>Spara vägg</button></form><h2 style="margin-top:24px">Väggregister</h2><div class="scroll" id="walllist"></div></section><section id="Summering" hidden><h2>Summering per väggtyp</h2><div class="fields"><label>Byggnad<select id="buildingFilter"></select></label><label>Plan<select id="floorFilter"></select></label></div><div class="stats" id="stats"></div><div class="scroll" id="summary"></div><h2 style="margin-top:24px">Material per väggtyp</h2><form id="recipeform"><div class="fields"><label>Väggtyp<input name="type" required></label><label>Material och dimension<input name="material" required placeholder="Gips 12,5 mm"></label><label>Åtgång per m²<input name="factor" type="number" min="0" step="any" required value="2"></label><label>Enhet<select name="unit"><option>m²</option><option>lm</option><option>m³</option><option>st</option></select></label><label>Underlag<select name="basis"><option>Netto</option><option>Brutto</option></select></label></div><button>Lägg till materialregel</button></form><div class="scroll" id="recipes"></div><h3>Sammanlagda material</h3><div class="scroll" id="materials"></div></section><section id="Tak" hidden><h2>Tak och takstolar</h2><form id="roofform"><div class="fields"><label>Takdel<input name="name" required></label><label>Planarea m²<input name="area" type="number" min="0.01" step="any" required></label><label>Lutning °<input name="angle" type="number" min="0" max="89" step="any" required></label><label>Ritning<input name="source"></label></div><button>Lägg till takdel</button></form><div class="scroll" id="roofs"></div><form id="trussform"><div class="fields"><label>Takstolstyp<input name="type" required></label><label>Antal<input name="count" type="number" min="1" step="1" required></label><label>Ritning<input name="source"></label></div><button>Lägg till takstolar</button></form><div class="scroll" id="trusses"></div></section><section id="Övrigt" hidden><h2>Övriga byggdelar</h2><form id="otherform"><div class="fields"><label>Byggdel<input name="category" required placeholder="Grund, golv, bjälklag"></label><label>Material / dimension<input name="material" required></label><label>Mängd<input name="qty" type="number" min="0" step="any" required></label><label>Enhet<select name="unit"><option>m²</option><option>m³</option><option>lm</option><option>st</option><option>kg</option></select></label><label>Ritning<input name="source"></label><label>Mätmetod<select name="method"><option>Angivet mått</option><option>Skalenlig</option><option>Uppskattad</option></select></label></div><button>Lägg till</button></form><div class="scroll" id="others"></div></section><section id="Export" hidden><h2>Exportera projekt</h2><p>CSV öppnas i Excel eller Numbers. JSON är en säkerhetskopia av projektdata.</p><button onclick="csv()">Exportera mängder (CSV)</button> <button onclick="download('projekt.json',JSON.stringify(state),'application/json')">Spara projekt (JSON)</button><p><label>Återställ projekt från JSON<input type="file" accept=".json" onchange="restore(this)"></label></p></section><p id="status" role="status"></p></main><div id="review" hidden style="position:fixed;inset:0;z-index:100;background:#eef2f5;padding:12px;overflow:auto"><div style="display:flex;flex-wrap:wrap;gap:6px"><button id="reviewClose">Stäng</button><button id="reviewPrev">‹ Föregående</button><button id="reviewNext">Nästa ›</button><button id="reviewMinus">−</button><button id="reviewPlus">+</button><button id="reviewFit">Anpassa</button></div><h3 id="reviewTitle" style="overflow-wrap:anywhere"></h3><div class="fields"><label>Sök text eller mått<input id="reviewQuery" placeholder="Exempel: 2700"></label><label>Textfilter<select id="reviewKind"><option value="dim">Möjliga mått</option><option value="height">Höjdord</option><option value="wall">Vägglittera</option><option value="all">Alla tal</option></select></label><label>Mätskala 1:<input id="reviewScale" type="number" min="1" step="any"></label><label>Känt referensmått (mm)<input id="reviewRef" type="number" min="0" step="any"></label></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="rv_pan">Panorera</button><button id="rv_calibrate">Kalibrera</button><button id="rv_distance">Mät längd</button><button id="rv_area">Mät yta</button><button id="reviewCalc">Beräkna</button></div><details open><summary><b>Automatisk väggsökning</b></summary><div class="fields"><label>Byggnad<input id="rvBuilding"></label><label>Våningsplan<input id="rvFloor"></label><label>Vägghöjd (mm)<input id="rvHeight" type="number" min="100" step="any" placeholder="2715"></label><label>Minsta tjocklek (mm)<input id="rvMin" type="number" value="70"></label><label>Största tjocklek (mm)<input id="rvMax" type="number" value="500"></label></div><button id="rvAuto">Sök vägglinjer på denna ritning</button><p id="rvAutoStatus"></p><details><summary>Väggtypsregister från PDF</summary><div id="rvTypeRegister"></div></details><datalist id="rvTypeOptions"></datalist><div id="rvAutoList" style="height:45vh;overflow:auto;resize:vertical"></div></details><div><select aria-label="Ritningsvy" id="metricView"></select>
 <div id="metricLegend"><label><input id="showSources" type="checkbox" checked> Visa måttkällor</label>
-<b style="color:#00734b">● Godkänd</b><b style="color:#925000">◆ Osäker</b><b style="color:#b00034">✕ Konflikt</b></div>
+<span id="metricStats" aria-live="polite"></span>
+<select id="sourceFilter" aria-label="Filtrera mått" style="width:auto">
+<option value="all">Alla mått</option><option value="ok">Verifierade</option>
+<option value="likely">Sannolika</option><option value="uncertain">Endast osäkra</option>
+<option value="wrong">Felkopplade</option><option value="conflict">Konflikter</option>
+<option value="chains">Måttkedjor</option><option value="none">Dölj mått</option></select>
+<label><input id="showAxes" type="checkbox"> Visa stomaxlar</label>
+<label><input id="showChains" type="checkbox"> Visa måttkedjor</label></div>
 <details><summary id="metricSummary">Skala och mått</summary><div id="metricInfo" style="white-space:pre-wrap;max-height:24vh;overflow:auto"></div>
-<button id="metricRef">Använd vyn som koordinatreferens</button></details></div><p id="reviewResult" role="status"></p><div id="reviewScroll" style="height:55vh;overflow:auto;background:#ccd5da;touch-action:pan-x pan-y"><div id="reviewStage" style="position:relative"><canvas id="reviewCanvas" style="display:block"></canvas><canvas id="reviewOverlay" style="position:absolute;inset:0"></canvas></div></div><p id="reviewCount"></p><div id="reviewHits" style="display:flex;flex-wrap:wrap;gap:6px;max-height:24vh;overflow:auto"></div><small>Textbaserade träffar, inte OCR. Kontrollera mått och skala mot originalet.</small></div><script src="./vendor/jszip.min.js"></script>
+<button id="metricRef">Använd vyn som koordinatreferens</button></details></div><p id="reviewResult" role="status"></p><div id="metricDetail" role="status" hidden style="background:white;padding:6px;border-left:4px solid #1854ad"></div><div id="reviewScroll"  style="height:55vh;overflow:auto;background:#ccd5da;touch-action:pan-x pan-y"><div id="reviewStage" style="position:relative"><canvas id="reviewCanvas" style="display:block"></canvas><canvas id="reviewOverlay" style="position:absolute;inset:0"></canvas></div></div><p id="reviewCount"></p><div id="reviewHits" style="display:flex;flex-wrap:wrap;gap:6px;max-height:24vh;overflow:auto"></div><small>Textbaserade träffar, inte OCR. Kontrollera mått och skala mot originalet.</small></div><script src="./vendor/jszip.min.js"></script>
 <script src="./src/metrics.js"></script>
 <script src="./src/geometry.js"></script>
 <script src="./src/quantities.js"></script>
@@ -427,10 +434,48 @@ function chooseFine(i){if(!reviewPoints[i])return;fineSelected=i;fineShow(true);
 for(const [id,x,y] of [['fineL',-1,0],['fineR',1,0],['fineU',0,-1],['fineD',0,1]])$(id).onclick=()=>{let p=reviewPoints[fineSelected];if(!p)return;finePending=reviewMode==='calibrate';reviewPoints[fineSelected]=clampPoint([p[0]+x/reviewZoom,p[1]+y/reviewZoom ]);snapFlags[fineSelected]=false;lockFine();reviewDraw();previewCal()};
 $('fineOK').onclick=()=>{if(reviewMode==='area'){if(reviewPoints.length<3||!(reviewMeters()>0))return alert('Markera minst tre hörn och kalibrera först.');reviewCalc();fineShow(false);return;}if(reviewMode==='distance'){previewCal();if(reviewPoints.length!==2||!(reviewMeters()>0))return alert('Placera två kryss och kalibrera först.');fineShow(false);return;}let f=previewCal();if(!f)return alert('Placera två kryss och ange referensmått i mm.');reviewFactor=f;$('reviewScale').value=(f*72*reviewVP.scale/.0254).toFixed(4);rvSave();finePending=false;$('reviewResult').textContent='Kalibrering bekräftad. Skala 1:'+ $('reviewScale').value};
 let metricPage=null,metricActive=null,metricReference=null,metricFit=null
-$('showSources').onchange=()=>reviewDraw()
+const sourceNames={ok:'● Verifierade',likely:'▲ Sannolika',uncertain:'◆ Osäkra',wrong:'■ Felkopplade',conflict:'✕ Konflikter'}
+const sourceColors={ok:'#008454',likely:'#1450b0',uncertain:'#cc7600',wrong:'#852697',conflict:'#ce0034'}
+let inspected=null
+function sourceVisible(d){
+ const filter=$('sourceFilter').value
+ return $('showSources').checked&&(filter==='all'||filter===d.status||filter==='chains'&&d.kind)
+}
+function clearInspection(){
+ inspected=null
+ $('metricDetail').hidden=true
+}
+for(const id of ['showSources','sourceFilter','showAxes','showChains'])$(id).onchange=()=>{
+ clearInspection()
+ if(id==='sourceFilter')$('showSources').checked=true
+ reviewDraw()
+}
+function sourceDistance(p,d){
+ const x=d.b[0]-d.a[0],y=d.b[1]-d.a[1]
+ const t=Math.max(0,Math.min(1,((p[0]-d.a[0])*x+(p[1]-d.a[1])*y)/(x*x+y*y)))
+ return Math.min(Math.hypot(p[0]-d.text[0],p[1]-d.text[1]),Math.hypot(p[0]-d.a[0]-x*t,p[1]-d.a[1]-y*t))
+}
+ro.addEventListener('click',e=>{
+ if(!metricActive||!['','pan'].includes(reviewMode)||Date.now()<gestureUntil||!$('showSources').checked)return
+ const p=coord(e)
+ const hits=metricActive.dims.filter(d=>sourceVisible(d)&&sourceDistance(p,d)*reviewZoom<13)
+ hits.sort((a,b)=>sourceDistance(p,a)-sourceDistance(p,b))
+ if(!hits.length){clearInspection();reviewDraw();return}
+ // Keep the existing wall selection available in pan mode.
+ if(rvCandidates.length&&reviewMode==='pan'&&$('sourceFilter').value==='all')return
+ e.stopImmediatePropagation()
+ const d=inspected=hits[(hits.indexOf(inspected)+1)%hits.length]
+ const xy=p=>p.map(x=>+x.toFixed(2)).join(', ')
+ const chain=metricActive.chains[d.chain]
+ $('metricDetail').hidden=false
+ $('metricDetail').textContent=d.value+' mm · '+d.reason+' · A ('+xy(d.a)+') → B ('+xy(d.b)+') i bildpunkter · '+d.options.length+' möjliga kopplingar'+(d.alternate?' · alternativ vald':'')+
+  (chain?' · '+chain.parts.map(r=>r.value).join(' + ')+' = '+chain.sum+' mm, total '+chain.total.value+' mm':'')+
+  (hits.length>1?' · Tryck igen för nästa träff.':'')
+ reviewDraw()
+},true)
 function drawSources(ctx){
  const w=metricActive
- if(!w||!$('showSources').checked)return
+ if(!w)return
  ctx.save()
  const r=Math.max(2,3/reviewZoom)
  ctx.lineWidth=r*.7
@@ -438,13 +483,31 @@ function drawSources(ctx){
   ctx.fillStyle='rgba(190,0,45,.12)'
   ctx.fillRect(b[0],b[1],b[2]-b[0],b[3]-b[1])
  }
- for(const status of ['ok','uncertain','conflict']){
-  ctx.strokeStyle=ctx.fillStyle={ok:'#008454',uncertain:'#cc7600',conflict:'#ce0034'}[status]
+ if($('showAxes').checked){
+  ctx.strokeStyle=ctx.fillStyle='#00657c';ctx.setLineDash([4*r,2*r])
+  ctx.font='bold '+(5*r)+'px sans-serif'
+  for(const a of w.axes){
+   ctx.beginPath();ctx.moveTo(...a.line[0]);ctx.lineTo(...a.line[1]);ctx.stroke()
+   ctx.fillText(a.label,a.line[0][0]+r,a.line[0][1]-r)
+  }
+  ctx.setLineDash([])
+ }
+ if($('showChains').checked||$('sourceFilter').value==='chains'&&$('showSources').checked){
+  for(const c of w.chains){
+   ctx.strokeStyle=c.verified?'#104090':'#ce0034'
+   ctx.beginPath();ctx.moveTo(...c.total.a);for(const q of c.points)ctx.lineTo(...q)
+   ctx.lineTo(...c.total.b);ctx.closePath();ctx.stroke()
+  }
+ }
+ for(const status of Object.keys(sourceNames)){
+  ctx.strokeStyle=ctx.fillStyle=sourceColors[status]
   for(const d of w.dims){
-   if(d.status!==status)continue
+   if(d.status!==status||!sourceVisible(d))continue
    ctx.beginPath();ctx.moveTo(...d.a);ctx.lineTo(...d.b);ctx.stroke()
    const [x,y]=d.text
    ctx.beginPath()
+   if(status==='likely'){ctx.moveTo(x,y-r);ctx.lineTo(x-r,y+r);ctx.lineTo(x+r,y+r)}
+   if(status==='wrong')ctx.rect(x-r,y-r,2*r,2*r)
    if(status==='ok')ctx.arc(x,y,r,0,2*Math.PI)
    if(status==='uncertain'){ctx.moveTo(x-r,y);ctx.lineTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r)}
    if(status==='conflict'){
@@ -452,9 +515,22 @@ function drawSources(ctx){
    }else ctx.fill()
   }
  }
+ if(inspected&&sourceVisible(inspected)&&w.dims.includes(inspected)&&!isFine()){
+  const d=inspected
+  ctx.strokeStyle='#173bad';ctx.lineWidth=r
+  for(const [a,b] of [d.helpers[0],d.helpers[1],[d.a,d.b]]){
+   ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()
+  }
+  ctx.font='bold '+(5*r)+'px sans-serif'
+  for(const [i,p] of [d.a,d.b].entries()){
+   ctx.beginPath();ctx.arc(...p,1.6*r,0,Math.PI*2);ctx.stroke()
+   ctx.fillStyle='#173bad';ctx.fillText(i?'B':'A',p[0]-r,p[1]+(i?7:-3)*r)
+  }
+ }
  ctx.restore()
 }
 function metricSelect(reset){
+ clearInspection()
  const w=metricActive=metricPage.views[+$('metricView').value]
  if(reset){
   $('reviewResult').textContent='Ny vy vald. Kontrollera mätskalan.';reviewMode='';reviewPoints=[];reviewFactor=0;rvCandidates=[];$('rvAutoList').replaceChildren()
@@ -468,6 +544,15 @@ function metricSelect(reset){
  metricFit=metricReference&&metricReference.project===state?Metrics.register(w,metricReference):null
  const scale=x=>Number(x.toFixed(2))
  const status=w.conflict?'Konflikt – mätning spärrad':w.zones.length?'Lokal konflikt – rött område spärrat':w.verified?'Skala styrkt':'Ej verifierad'
+ const summary=$('metricStats')
+ summary.replaceChildren()
+ for(const key of Object.keys(sourceNames)){
+  const item=document.createElement('b')
+  item.style.color=sourceColors[key]
+  item.textContent=sourceNames[key]+' '+w.stats[key]+'  '
+  summary.append(item)
+ }
+ summary.append(' · Verifierade kedjor '+w.wallSupport.length+' av '+w.chains.length+' · Tryck på ett mått för ändpunkter.')
  $('metricSummary').textContent=status+' · '+w.dims.length+' mått · '+w.axes.length+' stomaxlar · visa källor'
  $('metricInfo').textContent=[
  w.paper>=0?'PDF-format A'+w.paper:'Okänt PDF-format',
@@ -476,7 +561,7 @@ function metricSelect(reset){
  'Vygräns i bildpunkter '+w.bounds.map(Math.round).join(', '),
  ...w.tags.map(x=>'Skaltext 1:'+x),
  ...w.bars.map(x=>'Skalstock 0–'+x.value+' m · 1:'+scale(x.ratio)),
- ...['conflict','uncertain','ok'].flatMap(status=>w.dims.filter(d=>d.status===status).map(d=>({ok:'● Godkänd',uncertain:'◆ Osäker',conflict:'✕ Konflikt'})[status]+' · '+d.reason+' · '+(d.kind||'Måttlinje')+' '+d.value+' mm'+(d.axes?' · axlar '+d.axes:'')+' · 1:'+scale(d.ratio)+' · '+d.a.map(Math.round)+' → '+d.b.map(Math.round))),
+ ...['conflict','wrong','uncertain','likely','ok'].flatMap(status=>w.dims.filter(d=>d.status===status).map(d=>sourceNames[status]+' · '+d.reason+' · '+(d.kind||'Måttlinje')+' '+d.value+' mm'+(d.axes?' · axlar '+d.axes:'')+' · 1:'+scale(d.ratio)+' · '+d.a.map(Math.round)+' → '+d.b.map(Math.round))),
  ...w.axes.map(a=>'Axel '+a.label+(a.ring?' · cirkel':' · streckad linje')),
  metricFit?'Referens '+metricReference.name+' · '+metricFit.keys.join(', ')+' · restfel '+scale(metricFit.error)+' mm'+(metricFit.sign<0?' · speglad':''):'Ingen säker koordinatkoppling. Minst tre gemensamma axelkors krävs.',
  'Skalmätning är en uppskattning. Osäkra mått används inte som exakta längder.'
@@ -501,7 +586,7 @@ function showLength(){
  $('reviewResult').textContent=r?fmt(r.length*1000)+' mm · '+r.source:'Kontrollera vy, skala och måttkonflikter.'
 }
 const fineAuto=$('rvAuto').onclick;$('rvAuto').onclick=()=>finePending?alert('Bekräfta kalibreringen först.'):fineAuto();const fineOpen=openReview;openReview=async function(i){finePending=false;fineDrag=null;fineShow(false);snapLines=[];snapFlags=[false,false];metricPage=metricActive=metricFit=null
-$('metricView').replaceChildren();$('metricSummary').textContent='Analyserar vyer…';$('metricInfo').textContent='';$('metricRef').disabled=true
+clearInspection();$('metricStats').replaceChildren();$('sourceFilter').value='all';$('metricView').replaceChildren();$('metricSummary').textContent='Analyserar vyer…';$('metricInfo').textContent='';$('metricRef').disabled=true
 let pending=fineOpen(i),stamp=reviewToken;await pending;if(stamp!==reviewToken)return;let token=reviewToken,v=reviewVP,s=sheets[reviewIndex];if(!v||!s)return;try{let page=await docs.get(s.key).getPage(s.page),ops=await page.getOperatorList();let text=await page.getTextContent()
 if(token!==reviewToken||v!==reviewVP||rv.hidden)return
 const paths=[]
