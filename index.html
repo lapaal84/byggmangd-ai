@@ -468,7 +468,7 @@ ro.addEventListener('click',e=>{
  const xy=p=>p.map(x=>+x.toFixed(2)).join(', ')
  const chain=metricActive.chains[d.chain]
  $('metricDetail').hidden=false
- $('metricDetail').textContent=d.value+' mm · '+d.reason+' · A ('+xy(d.a)+') → B ('+xy(d.b)+') i bildpunkter · '+d.options.length+' möjliga kopplingar'+(d.alternate?' · alternativ vald':'')+
+ $('metricDetail').textContent=d.value+' mm · '+d.reason+' · A ('+xy(d.a)+') → B ('+xy(d.b)+') i bildpunkter · '+d.optionCount+' möjliga kopplingar'+(d.alternate?' · alternativ vald':'')+
   (chain?' · '+chain.parts.map(r=>r.value).join(' + ')+' = '+chain.sum+' mm, total '+chain.total.value+' mm':'')+
   (hits.length>1?' · Tryck igen för nästa träff.':'')
  reviewDraw()

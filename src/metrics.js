@@ -130,10 +130,17 @@ function consensus(dims,k){
   if(!votes.some(r=>Math.abs(dot(r.u,d.u))>.999&&[r.a,r.b].every(p=>[d.a,d.b].some(q=>Math.abs(dot(sub(p,q),d.u))<k))))votes.push(d)
  }
  const ratios=votes.map(d=>d.ratio).sort((a,b)=>a-b)
- const clusters=ratios.map(x=>ratios.filter(r=>agrees(r,x))).sort((a,b)=>b.length-a.length)
- const best=clusters[0]||[],median=best[Math.floor(best.length/2)]
- return {count:best.length,total:votes.length,ratio:best.length>=3&&best.length>votes.length/2?median:null,
-  rival:clusters.some(c=>c.length>=3&&!agrees(c[0],median)&&!agrees(c.at(-1),median))}
+ // Sorted sliding windows avoid materialising quadratic arrays of ratios.
+ let lo=0,hi=0,best=0,median
+ const ranges=[]
+ for(const x of ratios){
+  while(lo<ratios.length&&ratios[lo]<x&&!agrees(ratios[lo],x))lo++
+  while(hi<ratios.length&&agrees(ratios[hi],x))hi++
+  if(hi-lo>best){best=hi-lo;median=ratios[lo+Math.floor(best/2)]}
+  if(hi-lo>=3)ranges.push([ratios[lo],ratios[hi-1]])
+ }
+ return {count:best,total:votes.length,ratio:best>=3&&best>votes.length/2?median:null,
+  rival:ranges.some(([a,b])=>!agrees(a,median)&&!agrees(b,median))}
 }
 function blocked(w,points){
  return !w||w.conflict||points.some(p=>!inside(w.bounds,p))||w.zones.some(b=>overlap(b,box(points)))
@@ -143,7 +150,7 @@ function candidatesAt(t,value,s,ticks,k,mm,u,n,x,off){
  const len=dist(...s),out=[]
  const left=ticks.filter(r=>r.q<x-.4*k).slice(-3),right=ticks.filter(r=>r.q>x+.4*k).slice(0,3)
  const pairs=left.flatMap(a=>right.map(b=>[a,b]))
- if(ticks.length>=2)pairs.push([ticks[0],ticks.at(-1)])
+ if(ticks.length>=2&&(!left.includes(ticks[0])||!right.includes(ticks.at(-1))))pairs.push([ticks[0],ticks.at(-1)])
  for(const [l,r] of pairs){
   const width=r.q-l.q,delta=Math.abs(x-(r.q+l.q)/2)
   const bounded=Math.abs(l.q)<k&&Math.abs(r.q-len)<k
@@ -176,6 +183,12 @@ function choose(spans,k,guide){
 function buildChains(dims,k){
  const chains=[],eps=.5*k
  // Query endpoints in strips perpendicular to each total, bounded to adjacent rows.
+ let shortest=Infinity,longest=0
+ for(const d of dims)for(const r of d.options){
+  const length=dist(r.a,r.b)
+  shortest=Math.min(shortest,length);longest=Math.max(longest,length)
+ }
+ if(longest+3*eps<2*shortest)return chains
  const ends=[]
  for(const owner of dims)for(const d of owner.options){
   for(const [p,q] of [[d.a,d.b],[d.b,d.a]]){
@@ -190,13 +203,14 @@ function buildChains(dims,k){
   const solutions=[]
   for(const main of total.options){
    const n=normal(main.u),length=dist(main.a,main.b)
-   if(length<8*k)continue
+   if(length<8*k||length+3*eps<2*shortest)continue
    const starts=nearby(pad(box([move(main.a,n,-65*k),move(main.a,n,65*k)]),eps))
    const valid=({p,q,owner,d})=>owner!==total&&!owner.kind&&Math.abs(dot(d.u,main.u))>.9999&&
     Math.abs(dot(sub(p,q),n))<=eps&&dot(sub(q,p),main.u)>eps&&dot(sub(q,main.b),main.u)<=eps
    for(const {edge:start} of starts){
     const shift=dot(sub(start.p,main.a),n)
     if(Math.abs(shift)<3*k||Math.abs(shift)>65*k||!valid(start)||Math.abs(dot(sub(start.p,main.a),main.u))>eps)continue
+    if(dot(sub(main.b,start.q),main.u)<shortest-2*eps)continue
     const path=[],used=new Set()
     let e=start
     while(e&&!used.has(e.owner)){
@@ -352,7 +366,8 @@ function analyze(lines,paths,text,v){
    const labels=[d.a,d.b].map(p=>axes.find(a=>Math.abs(dot(unit(sub(a.line[1],a.line[0])),d.u))<.03&&aligned(a.line[0],p,d.u))?.label)
    if(labels.every(Boolean)&&labels[0]!==labels[1])d.axes=labels.join('–')
   }
-  for(const d of dims)for(const other of dims){
+  const sameSpan=index(dims.map(d=>Object.assign([d.a,d.b],{d})),32*k)
+  for(const d of dims)for(const {d:other} of sameSpan(pad(box([d.a]),k))){
    if(other===d||other.value===d.value)continue
    if((dist(d.a,other.a)<k&&dist(d.b,other.b)<k)||(dist(d.b,other.a)<k&&dist(d.a,other.b)<k))d.bad='Olika mått på samma sträcka'
   }
@@ -398,6 +413,8 @@ function analyze(lines,paths,text,v){
    points:c.points,axis:c.total.u,offsetsMm:c.parts.reduce((a,d)=>[...a,a.at(-1)+d.value],[0]),
    totalMm:c.sum,helpers:c.parts.map(d=>d.helpers)
   }))
+  // Drop search candidates once alignment is complete. Keep only the count for the UI.
+  for(const d of dims){d.optionCount=d.options.length;d.options=null}
   const stats={ok:0,likely:0,uncertain:0,wrong:0,conflict:0}
   for(const d of dims)stats[d.status]++
   Object.assign(w,{stats,chains,wallSupport,zones,support,paper,formats,alternatives,axes,dims,bars,scale,conflict,verified:verified&&!conflict,anchors,mm:mm*scale,k})
