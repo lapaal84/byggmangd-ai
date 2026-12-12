@@ -16,7 +16,7 @@ class Static(SimpleHTTPRequestHandler):
 def drawing(i):
     data=BytesIO()
     c=Canvas(data,invariant=True)
-    for page in range(2 if i<35 else 1):
+    for page in range(2 if i<35 or (os.getenv("EXTRA_PAGES") and i in (64,65)) else 1):
         c.drawString(40,400,'PLANRITNING 1:100 %d/%d'%(i,page))
         c.showPage()
     c.save()
@@ -60,14 +60,15 @@ def run(pw,engine,url):
     p.once('dialog',lambda d:d.accept())
     p.locator('#linkVerified').click()
     p.wait_for_function('!busy')
+    expected=117 if os.getenv("EXTRA_PAGES") else 115
     for _ in range(3):
-        assert p.evaluate('state.files.length===80 && docs.size===80 && sheets.length===115 && state.walls[0].id==="W"'),p.inner_text('#progress')
-        assert p.locator('#analysislist tbody tr').count()==115
+        assert p.evaluate(f'state.files.length===80 && docs.size===80 && sheets.length==={expected} && state.walls[0].id==="W"'),p.inner_text('#progress')
+        assert p.locator('#analysislist tbody tr').count()==expected
         assert p.evaluate("async()=>await archiveOp('readonly',o=>o.getAllKeys())")==keys
         assert p.locator('#showArchive').is_hidden()
         p.close()
         if _<2:p=opened()
-    print(engine,'R07 80/80, two restarts, same keys and wall OK')
+    print(engine,expected,'R07 80/80, two restarts, same keys and wall OK')
     context=browser.new_context(**pw.devices['iPad Pro 11'])
     p=opened()
     p.evaluate("""async raw=>{

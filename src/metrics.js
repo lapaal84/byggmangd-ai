@@ -42,6 +42,33 @@ function analyze(lines,paths,text,v){
  const page=[0,0,v.width,v.height],views=[]
  const area=b=>(b[2]-b[0])*(b[3]-b[1])
  frames.sort((a,b)=>area(a)-area(b))
+ // Unframed views require a clear gutter across the entire drawing.
+ if(new Set(tags.map(t=>t.scale)).size>1&&!frames.some(b=>tags.some(t=>inside(b,t.p)))){
+  function split(b,labels){
+   for(const axis of [0,1]){
+    const ordered=labels.slice().sort((a,b)=>a.p[axis]-b.p[axis])
+    const intervals=query(b).map(box).filter(r=>r[axis+2]-r[axis]<(b[axis+2]-b[axis])*.95)
+    for(let i=1;i<ordered.length;i++){
+     let start=ordered[i-1].p[axis],end=ordered[i].p[axis]
+     if(end-start<50*k)continue
+     const gaps=[]
+     for(const r of intervals.slice().sort((a,b)=>a[axis]-b[axis])){
+      if(r[axis]>start)gaps.push([start,Math.min(end,r[axis])])
+      start=Math.max(start,r[axis+2])
+      if(start>=end)break
+     }
+     if(start<end)gaps.push([start,end])
+     const gap=gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]
+     if(!gap||gap[1]-gap[0]<20*k)continue
+     const left=b.slice(),right=b.slice()
+     left[axis+2]=right[axis]=(gap[0]+gap[1])/2
+     split(left,ordered.slice(0,i));split(right,ordered.slice(i));return
+    }
+   }
+   frames.push(b)
+  }
+  split(page,tags)
+ }
  for(const t of tags){
   const bounds=frames.find(b=>inside(b,t.p))||page
   let w=views.find(w=>w.bounds===bounds)
@@ -113,6 +140,10 @@ function analyze(lines,paths,text,v){
   }
   const evidence=[...bars,...dims],scale=tags[0]||evidence[0]?.ratio
   if(evidence.some(r=>Math.abs(r.ratio/scale-1)>.02))conflict=true
+  for(const d of dims)for(const other of dims){
+   if(other===d||other.value===d.value)continue
+   if((dist(d.a,other.a)<k&&dist(d.b,other.b)<k)||(dist(d.b,other.a)<k&&dist(d.a,other.b)<k))conflict=true
+  }
   const verified=!conflict&&!!(bars.length||dims.some(d=>d.kind||d.axes))&&(!!tags.length||evidence.length>=2)
   const anchors=new Map()
   for(const a of axes)for(const b of axes){
@@ -133,7 +164,7 @@ function measure(w,points,m){
  if(!w||w.conflict||points.some(p=>!inside(w.bounds,p))||!(m>0))return null
  const [a,b]=points
  const match=(p,h)=>inside(pad(box(h),2*w.k),p)&&Math.abs(dot(sub(p,h[0]),normal(unit(sub(h[1],h[0])))))<=w.k
- const hits=w.dims.filter(d=>w.verified&&Math.abs(m*1000/w.mm-1)<.02&&Math.abs(dot(sub(a,b),normal(d.u)))<w.k&&[a,b].some((p,i)=>match(p,d.helpers[0])&&match(points[1-i],d.helpers[1])))
+ const hits=w.dims.filter(d=>w.verified&&(d.kind||d.axes||w.bars.length)&&Math.abs(m*1000/w.mm-1)<.02&&Math.abs(dot(sub(a,b),normal(d.u)))<w.k&&[a,b].some((p,i)=>match(p,d.helpers[0])&&match(points[1-i],d.helpers[1])))
  if(new Set(hits.map(d=>d.value)).size>1)return null
  const d=hits[0]
  return d?{length:d.value/1000,source:'Ritningsmått '+d.value+' mm · '+(d.kind||d.axes||'måttlinje'),exact:true}:
