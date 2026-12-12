@@ -27,7 +27,7 @@ function textItems(items,v){
  return items.filter(t=>t.str?.trim()&&t.transform).map(t=>{
   const [a,b,c,d,x,y]=t.transform,p=v.convertToViewportPoint(x,y)
   const u=unit(sub(v.convertToViewportPoint(x+a,y+b),p))
-  return {s:t.str.trim(),p:move(move(p,u,t.width*v.scale/2),sub(v.convertToViewportPoint(x+c,y+d),p),.35),u}
+  return {s:t.str.trim(),width:t.width*v.scale,p:move(move(p,u,t.width*v.scale/2),sub(v.convertToViewportPoint(x+c,y+d),p),.35),u}
  })
 }
 // ISO 216 dimensions in mm. Match both sides, irrespective of PDF rotation.
@@ -207,6 +207,7 @@ function buildChains(dims,k){
        const members=[main,...path.map(x=>x.d)]
        const coherent=members.every(d=>agrees(d.ratio,main.ratio))
        const strong=members.every(d=>!d.weak&&!d.skipped&&!d.suspect)
+       if(members.some(d=>d.split&&members.filter(m=>m.split===d.split).length!==2))break
        if(coherent||strong)solutions.push({main,path,sum,coherent,match:Math.abs(sum-main.value)<=.5})
       }
       break
@@ -226,7 +227,7 @@ function buildChains(dims,k){
   const parts=path.map(e=>e.owner)
   const ids=[total,...parts]
   if(!match&&ids.some(d=>d.ambiguous))continue
-  if(match&&!coherent)continue
+  if(match&&!coherent||main.split)continue
   function select(owner,d,kind){
    Object.assign(owner,d,{kind,alternate:d!==owner.options[0],ambiguous:false,chain:chains.length})
    if(!match)owner.bad='Delmått '+sum+' ≠ total '+main.value
@@ -293,7 +294,8 @@ function analyze(lines,paths,text,v){
    const num=t.s.replace(/\s/g,'').replace(',','.')
    if(!/^\d+(?:\.\d+)?(?:mm|m)?$/i.test(num))continue
    const value=parseFloat(num)*(/^\d+(\.\d+)?m$/i.test(num)?1000:1)
-   const spans=[]
+   const spans=[],splits=[]
+   const tokens=t.s.split(/\s+/).map(Number)
    for(const s of near(t,15)){
     const u=unit(sub(s[1],s[0])),n=normal(u),len=dist(...s)
     if(len<2*k||Math.abs(dot(u,t.u))<.98)continue
@@ -316,9 +318,30 @@ function analyze(lines,paths,text,v){
      if(bar)bars.push(bar)
     }
     if(value<10||/^0\d/.test(num))continue
+    // PDF.js can join neighbouring labels. Only hypothesize a split when
+    // adjacent intervals have the printed proportions, independent of scale.
+    if(tokens.length===2&&tokens.every(v=>Number.isInteger(v)&&v>=10)&&t.width){
+     const forward=dot(t.u,u)>0
+     const [a,b]=forward?tokens:tokens.slice().reverse()
+     for(let j=1;j<ticks.length-1;j++){
+      const l=ticks[j-1],m=ticks[j],r=ticks[j+1]
+      const dx=m.q-l.q,dy=r.q-m.q
+      if(dx<2*k||dy<2*k||!agrees(a/dx,b/dy)||Math.abs(m.q-x)>t.width*.35)continue
+      if(Math.abs(x-(l.q+r.q)/2)>t.width*.3||Math.abs(dx+dy-t.width)>t.width*.6)continue
+      const pair=[]
+      for(const [left,right,v] of [[l,m,a],[m,r,b]]){
+       const mid=(left.q+right.q)/2
+       const item={p:move(t.p,u,mid-x)}
+       const [candidate]=candidatesAt(item,v,s,[left,right],k,mm,u,n,mid,off)
+       if(candidate)pair.push({...candidate,split:t,suspect:true})
+      }
+      if(pair.length===2)splits.push(pair)
+     }
+    }
     spans.push(...candidatesAt(t,value,s,ticks,k,mm,u,n,x,off))
    }
-   if(spans.length)groups.push(spans)
+   if(splits.length===1)groups.push(...splits[0].map(d=>[d]))
+   else if(spans.length)groups.push(spans)
   }
   const guide=bars[0]?.ratio||tags[0]
   for(const spans of groups)dims.push(choose(spans,k,guide))
