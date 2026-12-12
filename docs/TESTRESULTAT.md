@@ -44,3 +44,26 @@ python tools/check-memory.py
 ```
 
 Testbyggnad och arkiv avgränsas enligt [arkitekturen](ARKITEKTUR.md). Externa miljö- och publiceringskontroller är separata från ovanstående regressionstester.
+
+## Belastningsresultat för slutkandidaten 7ce4427
+
+Lokalt i Linux med Playwright och iPad-profil. Sekunder, ett försök per kombination. Andra tester pågick samtidigt under delar av körningen. Jämför inte motorerna som en kontrollerad hastighetsmätning.
+
+| Motor | PDF/sidor | Import | Omstart och öppning av granskning | Fortsatt kontroll | Ny kontroll med sparade resultat |
+|---|---|---:|---:|---:|---:|
+| WebKit | 80/117 | 25,31 | 32,99 | 71,56 | 0,58 |
+| WebKit | 120/157 | 38,80 | 37,31 | 73,58 | 0,30 |
+| Chromium | 80/117 | 18,06 | 24,99 | 26,20 | 0,16 |
+| Chromium | 120/157 | 23,53 | 17,30 | 23,83 | 0,10 |
+
+[Belastningstestet](../tests/load_resume.py) godkändes i båda motorerna. En aktiv worker efter import. Paus med stillastående förlopp, fortsättning, avbrott, återstart genom stängd sida mitt i ny kontroll och återupptagning med sju redan klara blad. Av 117 respektive 157 sidor valdes 114 respektive 154 ut för jämförelsen. Alla dessa kunde sedan återanvändas. Noll olästa jämförelseblad. Rätt antal rader under Ritningar och arkivposter, tidigare registrerad vägg kvar, kontroll av tillåtna rapportfält och bibehållna samordningsträffar. Ett simulerat sidavbrott är inte en iPadOS-krasch.
+
+Separat [arkivtest](../tests/archive_batch.py) med 80 filer och både 115 och 117 sidor klarade två nya fönster med samma PDF-nycklar, väggpost och synliga rader. Även avbrott mellan arkivskrivning och projektlista, avbruten återkoppling, främmande projekt och revisionskonflikt kontrollerades.
+
+Node 24.22.3, median av 11 mätningar per mikromätning. 720 mått och 12 160 segment tog 88 ms. Rekonstruktion av 48 väggar med 144 öppningar från 192 fragment tog 19 ms. Mätningarna utesluter PDF-inläsning och rendering. Fysisk iPad-prestanda och toppminne är okända.
+
+## Publicering och kontroll
+
+Testbygge [13cfdf2](https://github.com/byggmangd-ai-test/byggmangd-ai-test.github.io/commit/13cfdf20113d1814319258861eb8abcb783dadcf) på den separata testadressen. Samtliga 14 driftfiler och startsidan jämfördes byte för byte mot testpaketet. Ombyggnad från hämtad utvecklingsgren gav samma filer. WebKit och Chromium mot publicerad version klarade isolerings- och lagringskontroller, manifest och service worker, PDF, ZIP, CSV, kopior, 0/1/3/5 dörrar och samordning med netto 10,44 m². Belastningstiderna ovan avser lokal server.
+
+Produktionens main kvar på 3828637. Startsidan hade samma SHA-256 som Git-versionen. PR 1 fortsatt öppen och ej sammanslagen. Ingen fysisk iPad-körning av 0.5.16.1 har rapporterats.

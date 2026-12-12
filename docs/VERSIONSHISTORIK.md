@@ -12,7 +12,7 @@ Git-identifierare avser utvecklingsprojektet respektive [testmiljöns historik](
 | 0.5.15.1 | c2943eb | b80f4cc | Pappersformat, skalstock, lokala konflikter. Skala styrkt och två axlar i praktiskt fall. [Rapport](../ANALYS-0.5.15.1.md) |
 | 0.5.15.2 | d90bf1f | 75865f3 | Måttkedjor, axlar, status och klickbara källor. En kedja och tre axlar på iPad. [Rapport](../ANALYS-0.5.15.2.md) |
 | 0.5.16 | 2eec901 | b0943a3 | Parallell väggmodell med preliminära mängder. Syntetiska tester godkända men verklig samordning startade om. [Rapport](../ANALYS-0.5.16.md) |
-| 0.5.16.1 | 100b8e2 och 7ce4427 | Se överlämning | Resurshantering, kontrolljournal, öppningsgeometri, material, paus, felrapport och projektminne. [Testresultat](TESTRESULTAT.md) |
+| 0.5.16.1 | 100b8e2 och 7ce4427 | 13cfdf2 | Resurshantering, kontrolljournal, öppningsgeometri, material, paus, felrapport och projektminne. [Testresultat](TESTRESULTAT.md) |
 
 ## Historiska luckor
 
