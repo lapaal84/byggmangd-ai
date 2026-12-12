@@ -16,6 +16,6 @@ En användare ska på iPad kunna välja flera PDF-filer och ZIP-arkiv i ett steg
 
 ## Status och källor
 
-0.5.16.1 fokuserar på stabilitet och förhandsgranskning. Automatiken omfattar delar av kravbilden. Full projektmängdning, automatisk höjdtolkning och revisionssäker samordning återstår. Använd [överlämningen](OVERLAMNING.md) för versioner, [planen](UTVECKLINGSPLAN.md) för godkännande och [byggreglerna](BYGGREGLER.md) för beräkning.
+0.5.16.2 fokuserar på stabilitet och förhandsgranskning. Automatiken omfattar delar av kravbilden. Full projektmängdning, automatisk höjdtolkning och revisionssäker samordning återstår. Använd [överlämningen](OVERLAMNING.md) för versioner, [planen](UTVECKLINGSPLAN.md) för godkännande och [byggreglerna](BYGGREGLER.md) för beräkning.
 
 Underlaget består av tillgänglig Git-historik, befintliga rapporter och användarens beskrivningar och iPad-bilder. Inga originalritningar, kundnamn, filnamn från verkliga projekt eller enhetsloggar behövs i projektminnet. Detaljer som saknas listas i [versionshistoriken](VERSIONSHISTORIK.md).

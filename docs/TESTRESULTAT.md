@@ -73,3 +73,14 @@ Produktionens main kvar på 3828637. Startsidan hade samma SHA-256 som Git-versi
 Versionsbyte fungerade, 80 av 80 PDF-filer och 117 sidor bevarade. Ritningslista och väggsökning fungerade. Samordning utan synlig krasch, 32 blad, noll olästa och 32 återanvända vid omkörning. Paus och felrapport ej praktiskt verifierade. Inga tider eller minnesmätningar rapporterade.
 
 Samma anonymiserade plan och kontrollinställningar som tidigare. 121 ursprungliga förslag med 35 typade och 86 okända. 92 rekonstruerade, 0 verifierade, 3 sannolika, 62 osäkra, 27 motstridiga. Två referensbryggor, noll öppningar och noll kompletterande väggträffar. Oförändrat efter samordning. I utbyggnaden med tre ytterväggar, en sidodörr, två dörrar i ändväggen och en anslutande innervägg markerades en sida delvis. Övriga två saknade komplett utbredning. Exakta längder okända. Lila markeringar kvarstod när måttkällor doldes. Stabiliteten förbättrad men rekonstruktion och mängder ej godkända.
+
+## Utvecklingsprov 0.5.16.2, 2026-12-12
+
+Appkod d3d98eb. Syntetiska kontrollfall. De 81 tidigare Node-kontrollerna och 18 nya i [discovery.test.cjs](../tests/discovery.test.cjs) körs separat från de 34 planerade TODO. Versionsproven följer aktuell release.
+
+- [Oberoende prov](../tests/independent.py) tog bort referensförslagen efter PDF-inläsning. WebKit och Chromium gav en ny vägg, två kopplade öppningar, preliminärt 10,44 m² netto och inga nya registrerade väggar.
+- [Fasadprov](../tests/elevation.py) med sluten planvägg utan öppningar gav två fasadkandidater med fyra alternativa positioner och inget avdrag i båda motorerna. Våningskoppling saknades och redovisades. [Samordningsprov](../tests/coordination.py) kontrollerar även att ändrad geometri och avvikande analysversion tvingar ny beräkning.
+- [Granskningsprov](../tests/walls.py) växlar motor, typfärg, status, osäkra öppningar och alternativ samt trycker på ritningen. Utfallet jämfördes med 0.5.16.1 för syntetiska 0/1/3/5 dörrar. Referensförslagen oförändrade.
+- Utbyggnadsfallet i Node gav tre ytterväggar, tre dörrar och en anslutande innervägg med T-anslutning. Underlaget är konstruerat, med andra dimensioner, placeringar och beteckningar än användarens ritning. Ingenting i detta resultat fastställer det verkliga projektets längder eller mängder.
+
+Kör även `python -B tests/independent.py` och `python -B tests/elevation.py` med samma APP_ROOT som övriga prov. För jämförelse i walls.py ska de föregående skripten nu heta prior162-walls.js och prior162-wall-review.js.

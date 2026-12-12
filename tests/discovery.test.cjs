@@ -105,3 +105,35 @@ test('Två matchande fönster ger position för tredje fasadöppning',()=>{
  const list=D.project([rect,{...rect,x:3500,w:1200,h:1200},{...rect,x:5200,w:720}],[{...wall,openings}],{scale:true})
  assert.equal(list[2].choices[0].p[0],4400)
 })
+test('Motstridiga typer ger spärr och saknat netto',()=>{
+ const p=plan();p.strip(0,3200)
+ p.ctx.labels.push({code:'IV2',p:[1550,0]})
+ const [w]=p.run().walls
+ assert.equal(w.state,'conflict')
+ assert.match(w.errors.join(),/vägglittera/)
+ assert.equal(w.q.net,null)
+})
+test('Två möjliga värdar lämnar ärendet öppet för kontroll',()=>{
+ const p=plan();p.strip(0,900);p.hole(900);p.strip(1750,2500)
+ const {f,walls}=p.run()
+ const [o]=D.reconcile(f,[...walls,{...walls[0],id:'alternativ'}])
+ assert.equal(o.exact,false);assert.equal(o.hosts.length,2)
+ assert.match(o.reasons.join(),/Konkurrerande/)
+})
+test('Blad och karm utan littera stödjer geometri, inte avdrag',()=>{
+ const p=plan();p.strip(0,900);p.hole(900);p.strip(1750,2500)
+ p.ctx.openings=[]
+ p.lines.push([[900,0],[900,850]],[[900,20],[1750,20]])
+ const {list,walls}=p.run()
+ assert.equal(list.length,1);assert.equal(walls.length,1)
+ assert.equal(list[0].exact,false);assert.equal(walls[0].q.net,null)
+})
+test('Registrerade måttkedjor med axelstöd ger ny okänd vägg',()=>{
+ const p=plan();p.strip(0,2400);p.ctx.labels=[]
+ const lines=[0,2400].map(x=>[[x,-300],[x,300]])
+ p.ctx.chains=[{totalMm:2400,points:[[0,-280],[2400,-280]],helpers:lines}]
+ p.ctx.axes=[{label:'G',line:lines[0]}]
+ const {walls}=p.run()
+ assert.equal(walls.length,1);assert.equal(walls[0].exact,2400)
+ assert.equal(walls[0].state,'uncertain')
+})

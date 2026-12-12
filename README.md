@@ -1,4 +1,4 @@
-# ByggMängd AI 0.5.16.1
+# ByggMängd AI 0.5.16.2
 
 Läs [arbetsreglerna](AGENTS.md) och [överlämningen](docs/OVERLAMNING.md). Se [projektminnet](docs/PROJEKTMINNE.md) och [testprotokollet](docs/TESTRESULTAT.md).
 Utvecklingsversion. Servera roten inklusive src och vendor över HTTPS eller lokalt med

@@ -1,4 +1,4 @@
-# Teknik och dataflöde i 0.5.16.1
+# Teknik och dataflöde i 0.5.16.2
 
 ## Från import till mängd
 
@@ -12,11 +12,11 @@
 
 ## Samordning och återupptagning
 
-En kontroll från aktiv plan väljer relaterade blad med hjälp av metadata, namn och typ. Sektionshöjd är en ledtråd. Fasadmatchning behöver minst två exakta öppningar i en yttervägg. K-planer prövas med gemensamma axlar. Starta en gång för urvalet. Filvis öppning i gränssnittet behövs inte.
+En kontroll från aktiv plan väljer relaterade blad med hjälp av metadata, namn och typ. Sektionshöjd är en ledtråd. Det äldre mönstertestet behöver två exakta planöppningar. Den fristående fasadanalysen som tillkom i 0.5.16.2 söker även utan planöppningar. K-planer prövas med gemensamma axlar. Starta en gång för urvalet. Filvis öppning i gränssnittet behövs inte.
 
 För varje jämförelseblad öppnar scan ett eget arkivdokument, extraherar geometri och sparar kompakta träffar. Ett finally-block anropar cleanup och destroy. Processen lämnar tid till gränssnittet mellan blad. Den läser om PDF-bytes vid behov för flersidiga filer. Kontrollen går att pausa vid bladgräns, fortsätta eller avbryta. Vid återstart öppnas samma plan och väggsökning igen. Kontrollknappen återanvänder matchande blad.
 
-IndexedDB-databasen bm-wall-check-161 är versionsbunden och separat från PDF-arkivet. Kontrollnyckeln inkluderar planens och bladets innehållsnycklar, sida, vygeometri, kalibrering, ankare, väggar och öppningar. Resultat sparas först efter en klar sida. Oavslutade blad körs om. En lokal markör kan innehålla bladnamn för återupptagning men exporteras aldrig. Vid byte av analyslogik ska kontrollformatet versionshanteras. Den diagnostiska JSON-filen under Ritningar exporterar bara tekniska statusfält. Delning sker manuellt.
+IndexedDB-databasen bm-wall-check-162 är versionsbunden och separat från PDF-arkivet. Kontrollnyckeln inkluderar planens och bladets innehållsnycklar, sida, vygeometri, kalibrering, ankare, väggar och öppningar. Resultat sparas först efter en klar sida. Oavslutade blad körs om. En lokal markör kan innehålla bladnamn för återupptagning men exporteras aldrig. Vid byte av analyslogik ska kontrollformatet versionshanteras. Den diagnostiska JSON-filen under Ritningar exporterar bara tekniska statusfält. Delning sker manuellt.
 
 ## Lagring och distribution
 
@@ -29,6 +29,18 @@ IndexedDB-databasen bm-wall-check-161 är versionsbunden och separat från PDF-a
 
 Safari och installerad webbapp kan ha skilda lagringsutrymmen även för samma adress. Byt inte app, töm inte webbplatsdata och avinstallera inte vid felsökning.
 
-Bygg i en separat tom katalog med Python, Git och ImageMagick. Använd exempelvis `python /sökväg/till/projekt/tools/build-test.py /sökväg/till/projekt HEAD` från den katalogen. [Byggskriptet](../tools/build-test.py) läser Git-objekt, isolerar nycklar, ger separat manifest och ikon, versionsmärker och integritetskontrollerar fem analysskript. Kontrollera alltid versionsnumret i [sw.js](../sw.js). Den nya service workern prövar nätverksnavigation i testappen utan HTTP-cache och avvisar äldre versioner efter ett nytt försök. Den sparar inga PDF-filer. Den ger ingen fullständig offlinefunktion.
+Bygg i en separat tom katalog med Python, Git och ImageMagick. Använd exempelvis `python /sökväg/till/projekt/tools/build-test.py /sökväg/till/projekt HEAD` från den katalogen. [Byggskriptet](../tools/build-test.py) läser Git-objekt, isolerar nycklar, ger separat manifest och ikon, versionsmärker och integritetskontrollerar sex analysskript. Kontrollera alltid versionsnumret i [sw.js](../sw.js). Den nya service workern prövar nätverksnavigation i testappen utan HTTP-cache och avvisar äldre versioner efter ett nytt försök. Den sparar inga PDF-filer. Den ger ingen fullständig offlinefunktion.
 
-Endast katalogen site med 14 tillåtna filer får efter tester överföras till [testprojektet](https://github.com/byggmangd-ai-test/byggmangd-ai-test.github.io). Kontrollera hash efter publicering. Dokumentation, tester och Git-historik hör endast hemma i utvecklingsprojektet.
+Endast katalogen site med 15 tillåtna filer får efter tester överföras till [testprojektet](https://github.com/byggmangd-ai-test/byggmangd-ai-test.github.io). Kontrollera hash efter publicering. Dokumentation, tester och Git-historik hör endast hemma i utvecklingsprojektet.
+
+## Självständig sökning i 0.5.16.2
+
+[discovery.js](../src/discovery.js) arbetar i mm. WallReview lämnar ofiltrerade vektorsegment i den valda vyn, förteckningsmått, bågar, textankare, axlar, måttkedjor, definitioner och referensförslag. Analysen körs vid väggsökning även om referenslistan är tom. Funktionen discover grupperar linjer efter riktning och tvärläge, skär överlappande intervall, jämför väggtjocklek och letar efter smygar, avbrott, blad, karmar och hänvisningar. Båda huvudkonturerna måste finnas. Skala ensam räcker aldrig. Existerande konturer som redan täcker sträckan ska inte ge en ny vägg.
+
+WallModel prövar råförslagen tillsammans med äldre geometri. Rena råförslag är osäkra och summeras inte. reconcile sammanför kvarvarande öppningsobservationer med resultatet. Möjlig öppning, entydig vägg och styrkt avdragsmått är olika statusar. Ett styrkt mått innebär inte att väggen får registreras. Orsaker visas per vägg och öppning. Räknare för littera, kandidater och bekräftade samband avser överlappande kategorier, de ska inte adderas.
+
+Fasadkonturer i en vy med skala kan nu redovisas utan planträffar. project prövar lägen längs ytterväggar från byggnadens möjliga ytterkanter och vägglängd, gemensamma axelbeteckningar eller avstånd mellan storleksmatchade öppningar. Direkt och speglad orientering bevaras. En observerad fasad kan ge många alternativ. Läge i en fasad avser inte automatiskt rätt våning. Motstridig byggnads- eller våningsangivelse stoppar projektion. Text om väderstreck och sektionshöjd är kontrollunderlag. Ingen automatisk verifiering av planens nordriktning eller höjd. Inga avdrag från fasadförslag.
+
+Analysversionen finns i databasnamn, kontrollsignatur och sparat resultat. Äldre jämförelser lämnas orörda. Kontrollen beror även på vald byggnad och våning. Den första körningen i ny version kan därför ta längre tid. Inga ändringar av PDF-arkivet eller befintligt projektformat.
+
+För att begränsa resursåtgången har råsökningen gränser för bland annat täta linjegrupper, 50 000 prövade par med gemensamt intervall, 1 500 geometriska förslag och 400 nya konturfragment. Fasadanalysen begränsar bland annat mönsterpar och visar högst 30 lägen per kandidat. Resultaten är inte uttömmande vid tät grafik.

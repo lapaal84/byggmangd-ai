@@ -17,3 +17,7 @@ Git-identifierare avser utvecklingsprojektet respektive [testmiljöns historik](
 ## Historiska luckor
 
 Tidigare versioner före 0.5.13.5 har inga separata snapshots i den tillgängliga commitkedjan. Den fullständiga ursprungliga granskningsrapporten och alla äldre konversationer finns inte som källfiler här. De åtta praktiska iPad-kontrollerna rapporterades godkända före 0.5.15. Individuella protokoll, enhetsmodell, iPadOS-version, minnestoppar och systemloggar saknas. Komplettera med avidentifierade belägg när sådana finns. Äldre rapporter beskriver respektive tidpunkt.
+
+## 0.5.16.2
+
+Baserad på 255afdd. Praktisk återrapportering i 911f569. Appkod d3d98eb introducerar fristående råkontur- och öppningsanalys, fasadförslag, lagerväljare och versionsbundna samordningsresultat. Se [protokollet](TESTRESULTAT.md) och [överlämningen](OVERLAMNING.md) för publicering och kvarvarande verifiering.

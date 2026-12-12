@@ -9,7 +9,8 @@ Versionerna är mål för funktion och kvalitet. Ändringar i ordningen dokument
 | 0.5.15.1 | Infört | A1/A3 ger rätt utskriftsskala, verkliga konflikter spärras lokalt när möjligt |
 | 0.5.15.2 | Infört | Måttkedjor i flera riktningar, stomaxlar, källstatus, filter och klickbara ändpunkter |
 | 0.5.16 | Infört som förhandsgranskning, brister i verkligt fall | Referensmotor kvar, styrkta öppningar, mått och avdrag går att följa |
-| 0.5.16.1 | P0, praktiskt godkännande kvar | Se de fem etapperna nedan |
+| 0.5.16.1 | Stabilare i praktiskt test, mängder underkända | Se de fem etapperna och iPad-protokollet |
+| 0.5.16.2 | P0, korrigering | Råa konturpar och fristående öppningar, oberoende fasader, diagnos, separata lager. Kräv även praktiskt test enligt nedan |
 | 0.5.17 | Blockerad | Automatisk samordning av plan, fasad, sektion, K och förteckningar. Verifiera våning, orientering och entydiga öppningslägen även vid spegling. Avstå vid konkurrerande träffar |
 | 0.5.18 | Planerad | Samma objekt i olika blad eller revisioner räknas en gång. Bevara historik och manuella beslut vid byte |
 | 0.5.19 | Planerad | Verkliga rums- och konstruktionshöjder per delsträcka, skiktordning, hörn och skilda materialavslut mot facit |
@@ -25,4 +26,11 @@ Versionerna är mål för funktion och kvalitet. Ändringar i ordningen dokument
 4. **Material, punkter 6, 9 och 10.** Stäm av gemensamma skikt, väggtypsdefinitioner och hörnavdrag mot kontur och förteckning. Kräv separat längd, bruttomängd, avdrag, spill och beställning. Oklara avslut ska flaggas.
 5. **Granskning, punkter 11–13.** Jämför samma referensurval, visa diagnostik på iPad, kör äldre och nya tester. Verifiera referensstatistik, anslutningar, öppningar och lager mot originalritning lokalt.
 
-**Spärr för 0.5.17** gäller tills både stabilitet och väggrekonstruktion i 0.5.16.1 har verifierats på fysisk iPad och användaren uttryckligen godkänt resultatet. Godkänd automatisk testpublicering räcker inte.
+**Spärr för 0.5.17** gäller tills både stabilitet och väggrekonstruktion i den korrigerade 0.5.16-serien har verifierats på fysisk iPad och användaren uttryckligen godkänt resultatet. Godkänd automatisk testpublicering räcker inte.
+
+### Praktiska kriterier för 0.5.16.2
+
+- Öppna sparat iPad-projekt, bekräfta rätt version, 80 filer och 117 sidor. Bekräfta referens 121/35/86 vid samma inställningar.
+- Kontrollera tre ytterväggar i utbyggnaden och anslutande innervägg, en sidodörr och två dörrar i ändväggen. Följ ändpunkter och korta mellanpartier. Jämför verkliga längder och avdrag mot tillgängliga mått. Ett större antal förslag är inte ett facit.
+- Granska orsakssummeringen och växla mellan tidigare motor, ny status och ny typ. Kontrollera återstående markeringar med mått, alternativ och osäkra öppningar avstängda.
+- Kör samordning från ny analys, kontrollera eventuell våningskonflikt, paus, återstart, återanvändning och export av teknisk rapport. Godkänn inga automatiska avdrag för alternativa fasadlägen.
