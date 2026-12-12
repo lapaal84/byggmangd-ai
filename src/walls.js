@@ -89,12 +89,13 @@ function opening(w,l,r,ctx){
  const matches=labels.filter(o=>!o.conflict&&o.width>0&&Math.abs(o.width-(r-l))<=25)
  const frame=w.faces.filter(z=>Math.abs(z.p)<w.th/2-8&&Math.abs(z.l-l)<18&&Math.abs(z.r-r)<18)
  if(labels.some(o=>o.conflict)||unique(labels.map(o=>[o.code,o.width,o.height].join('|'))).length>1)return null
- const o=matches[0]
+ const o=matches.find(h=>h.exact)||matches[0]
  if(!o&&!arc)return null
  if(labels.length&&!o&&labels[0].width)return null
  const kind=o?.kind||'Dörr'
  if(kind==='Fönster'&&arc)return null
  if(!arc&&!o?.exact&&!frame.length)return null
+ if(o?.bridge&&o.type&&w.type&&o.type!==w.type)return null
  if(!o&&labels.some(h=>h.kind==='Fönster'))return null
  return {kind,label:o,code:o?.code||'Dörrbåge',width:o?.width||r-l,height:o?.height||null,
   a:at(w,l),b:at(w,r),p:at(w,mid),exact:!!(o?.exact&&o.height),source:[o?.source,arc?'båge':'',frame.length?'karm':'','två smygar'].filter(Boolean).join(' · ')}
@@ -104,7 +105,20 @@ function pieces(group,ctx){
  const start=Math.min(...xs),end=Math.max(...xs)
  const base={...group,a:at(group,start),b:at(group,end)}
  const {faces,ends}=localLines(base,ctx.query,base.th+50)
- base.faces=faces;base.ends=ends
+ // Filtered strokes establish the wall. Raw geometry can corroborate an
+ // opening but cannot create a wall or supply either face of a pier.
+ const raw=ctx.rawQuery?localLines(base,ctx.rawQuery,base.th+50):{faces,ends}
+ base.faces=raw.faces;base.ends=raw.ends
+ const buckets=new Map()
+ for(const e of raw.ends){
+  const key=Math.round(e.p)
+  if(!buckets.has(key))buckets.set(key,[])
+  buckets.get(key).push(e)
+ }
+ for(const [x,segments] of buckets){
+  if(segments.length<2)continue
+  for(const [l,r] of runs(segments.map(e=>[e.l,e.r])))if(jamb([{p:x,l,r}],x,base.th/2))base.ends.push({p:x,l,r})
+ }
  const half=base.th/2
  const strips=[-half,half].map(y=>rawSpans(faces,y).map(([a,b])=>[Math.max(a,0),Math.min(b,end-start)]))
  const out=[]
@@ -118,7 +132,7 @@ function pieces(group,ctx){
  let last=null
  for(const [l,r] of spans){
   const owners=seeds.filter(t=>Math.min(t.r,r)-Math.max(t.l,l)>30)
-  const pier=!owners.length&&r-l<=650&&last&&spans.some(([x])=>x>=r)
+  const pier=!owners.length&&r-l<=650&&last&&r>l
   if(!owners.length&&!pier){last=null;continue}
   const types=unique(owners.map(o=>o.s.type).filter(Boolean))
   const op=last&&opening(base,last.r,l,ctx)
@@ -150,7 +164,7 @@ function pieces(group,ctx){
   for(const label of ctx.openings){
    const [x,y]=loc(base,label.p)
    if(!label.exact||!label.width||Math.abs(y)>half+300||x<=l||x>=r)continue
-   const endsNear=t=>unique(ends.filter(z=>Math.abs(z.p-t)<50&&jamb([z],z.p,half)).map(z=>z.p))
+   const endsNear=t=>unique(base.ends.filter(z=>Math.abs(z.p-t)<50&&jamb([z],z.p,half)).map(z=>z.p))
    const a=endsNear(x-label.width/2),b=endsNear(x+label.width/2)
    if(a.length!==1||b.length!==1||a[0]<l||b[0]>r)continue
    const h=opening(base,a[0],b[0],ctx)
@@ -171,6 +185,7 @@ function parallels(walls){
    const left=Math.min(x,X),right=Math.max(x,X)
    if(Math.min(len(a),right)-Math.max(0,left)<=2||Math.max(Math.abs(y),Math.abs(Y))>=(w.th+a.th)/2-2)continue
    if(left>=-12&&right<=len(a)+12&&Math.abs(y)+w.th/2<=a.th/2+6&&(!w.type||a.type===w.type)){
+    if(w.type===a.type&&Math.abs(w.th-a.th)<13&&Math.abs(y)<10)a.sources.push('Samma vägg · alternativ längd '+Math.round(len(w))+' mm')
     a.alternatives=unique(a.alternatives.concat(w.alternatives))
     if(w.openings.length&&w.openings.some(h=>!a.openings.some(o=>norm(sub(h.p,o.p))<15)))a.errors.push('Olika öppningar i överlappande förslag')
     absorbed=true;break
@@ -191,6 +206,9 @@ function join(walls){
   const A=edge(a,x),B=edge(b,y)
   const kind=A&&B?'Hörn':A||B?'T':'Kryss'
   a.joints.push({kind,x,other:b.id});b.joints.push({kind,x:y,other:a.id})
+  if(a.errors.length||b.errors.length){
+   a.notes.push('Osäker anslutning · inget automatavdrag');b.notes.push('Osäker anslutning · inget automatavdrag');continue
+  }
   if(Math.abs(den)<.999){a.errors.push('Sned anslutning');b.errors.push('Sned anslutning');continue}
   // Through wall takes the junction. At a corner the thicker wall runs through.
   const priority=a.th-b.th||len(a)-len(b)||Math.abs(a.u[0])-Math.abs(b.u[0])||a.u[1]-b.u[1]
@@ -211,7 +229,21 @@ function layerLengths(w,ctx){
   return {name,th:Number((m?.[2]||m?.[1]||'0').replace(',','.'))}
  })
  if(!rows.length)return []
- const exact=rows.every(r=>r.th>0)&&Math.abs(rows.reduce((a,b)=>a+b.th,0)-w.th)<=5
+ // A stud and cavity insulation can share a depth only if the
+ // register and measured thickness support that interpretation.
+ const total=rows.reduce((a,b)=>a+b.th,0)
+ const target=w.nominal||w.th
+ const groups=[]
+ for(let i=0;i<rows.length;i++){
+  const a=rows[i],b=rows[i+1]
+  const pair=b&&a.th===b.th&&[a,b].some(r=>/REGEL|STOMME/i.test(r.name))&&[a,b].some(r=>/ISOLERING|MINERALULL/i.test(r.name))
+  if(pair&&total>target+5){groups.push([a,b]);i++}
+  else groups.push([a])
+ }
+ const depth=groups.reduce((n,g)=>n+g[0].th,0)
+ const exact=rows.every(r=>r.th>0)&&Math.abs(depth-w.th)<=5&&Math.abs(depth-target)<=5
+ if(!exact)w.sources.push('Skiktföljd eller total tjocklek behöver kontrolleras')
+ if(exact&&groups.length<rows.length)w.sources.push('Regel och isolering i gemensamt djup enligt tjocklekskontroll')
  function ranges(offset){
   const spans=rawSpans(faces,offset,4).filter(([a,b])=>a<len(w)&&b>0)
   if(!spans.length)return null
@@ -225,13 +257,14 @@ function layerLengths(w,ctx){
  }
  function build(sign){
   let y=-w.th/2*sign
-  return rows.map(row=>{
+  return groups.flatMap((group,i)=>{
+   const row=group[0]
    const a=exact&&ranges(y);y+=sign*row.th
    const b=exact&&ranges(y)
-   if(!a||!b)return {...row,length:null}
+   if(!a||!b)return group.map(r=>({...r,level:i+1,length:null}))
    // Mean of boundary lengths gives the centre length for linear mitres.
    const length=(lengthAfter(...a,w.cuts)+lengthAfter(...b,w.cuts))/2
-   return {...row,length,edges:[a,b]}
+   return group.map(r=>({...r,level:i+1,length,edges:[a,b]}))
   })
  }
  const f=build(1),r=build(-1),score=a=>a.filter(x=>x.length>0).length
@@ -293,9 +326,10 @@ function identify(ctx){
   if(ctx.registered?.(w))w.notes.push('Överlapp med registrerad vägg på samma sida')
   if(ctx.blocked?.(w))w.errors.push('Måttkonflikt')
   if(!w.type||!w.nominal)w.notes.push('Ofullständig typdefinition')
+  w.candidates=[]
   for(const o of ctx.openings){
    const [x,y]=loc(w,o.p)
-   if(x>0&&x<len(w)&&Math.abs(y)<=w.th/2+200&&!w.openings.some(h=>norm(sub(h.p,o.p))<350))w.notes.push('Öppning att kontrollera')
+   if(x>0&&x<len(w)&&Math.abs(y)<=w.th/2+200&&!w.openings.some(h=>norm(sub(h.p,o.p))<350)){w.candidates.push(o);w.notes.push('Öppning att kontrollera')}
   }
  }
  // One physical opening may only belong to one wall, even in parallel corridors.
@@ -311,6 +345,13 @@ function identify(ctx){
  }
  join(sorted)
  for(const w of sorted){
+  w.nodes=[]
+  for(const j of w.joints){
+   let node=w.nodes.find(n=>Math.abs(n.x-j.x)<=10)
+   if(!node){node={x:j.x,kinds:[],ids:[]};w.nodes.push(node)}
+   node.ids.push(j.other);node.kinds=unique([...node.kinds,j.kind])
+  }
+  w.adjustments=runs(w.cuts.slice())
   if(w.notes.some(n=>n.includes('Öppning')))w.incomplete=true
   w.q=quantity(w,ctx.height)
   w.layers=layerLengths(w,ctx)
@@ -330,7 +371,7 @@ function totals(walls,recipes,quantityFn,draft){
   t.count++
   for(const k of ['length','gross','doors','windows','net'])t[k]+=w.q[k]
   types.set(key,t)
-  const norm=s=>s.toLowerCase().replace(/(\d)\s*[x×]\s*(?=\d)/g,'$1×').replace(/\s+/g,' ').trim()
+  const norm=s=>s.toLowerCase().replace(/(\d),(?=\d)/g,'$1.').replace(/(\d)\s*mm\b/g,'$1').replace(/(\d)\s*[x×]\s*(?=\d)/g,'$1×').replace(/\s+/g,' ').trim()
   for(const l of w.layers){
    if(!(l.length>0))continue
    const k=norm(l.name)
@@ -344,7 +385,10 @@ function totals(walls,recipes,quantityFn,draft){
    const layers=w.layers.filter(l=>norm(l.name)===norm(r.material)||draft?.(w.type,[l.name]).some(d=>norm(d.material)===norm(r.material)))
    const length=layers.length===1&&layers[0].length>0?layers[0].length/1000:null
    if(!(Number(r.factor)>0)||!length&&(w.joints.length||w.layers.length)){omitted.push(w.id+' '+r.material);continue}
-   const value=quantityFn(r,{...w.q,length:length||w.q.length})
+   const gross=length?length*w.q.height:w.q.gross
+   const net=gross-w.q.windows-w.q.doors
+   if(net<0){omitted.push(w.id+' '+r.material);continue}
+   const value=quantityFn(r,{...w.q,length:length||w.q.length,gross,net})
    if(!Number.isFinite(value)||value<0){omitted.push(w.id+' '+r.material);continue}
    const k=norm(r.material)+'|'+r.unit
    const a=materials.get(k)||{name:r.material,unit:r.unit,base:0,total:0}

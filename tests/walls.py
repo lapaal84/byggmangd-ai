@@ -48,6 +48,10 @@ def run(pw,engine,url,prior=None):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.on('dialog',lambda d:d.accept())
     if prior:
+        for file in ("walls.js","wall-review.js"):
+            old=Path(prior).parent/("prior161-"+file)
+            if old.exists():
+                p.route(url+"src/"+file,lambda r:r.fulfill(status=200,content_type='text/javascript',body=(old.parent/("prior161-"+r.request.url.split('/')[-1])).read_text()))
         p.route(url,lambda r:r.fulfill(status=200,content_type='text/html',body=Path(prior).read_text()))
     p.goto(url)
     p.wait_for_function('window.pdfjsLib && !busy && !document.querySelector("#files").disabled')

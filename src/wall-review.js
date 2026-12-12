@@ -4,10 +4,10 @@ window.WallReview=(()=>{
  const panel=document.createElement('details')
  panel.id='reconstruction'
  panel.hidden=true
- panel.innerHTML='<summary><b>Sammanhängande väggar · 0.5.16</b></summary>'+
+ panel.innerHTML='<summary><b>Sammanhängande väggar · 0.5.16.1</b></summary>'+
  '<p>Förhandsgranskning av aktuell vy. Inga förslag läggs till i väggregistret här. Längd i m och area för en sida i m².</p>'+
  '<div id="wcStats"></div><label>Visa på ritningen<select id="wcFilter"><option value="all">Alla rekonstruerade</option><option value="reference">Referens 0.5.15.2</option><option value="exceptions">Avvikelser</option><option>Yttervägg</option><option>Innervägg</option><option value="openings">Öppningar</option><option value="duplicates">Alternativ och överlapp</option><option value="verified">Verifierade</option></select></label>'+
- '<button id="wcCompare">Kontrollera mot andra ritningar</button><div id="wcCompareStatus" role="status"></div>'+
+ '<button id="wcCompare">Kontrollera mot andra ritningar</button><button id="wcStop" hidden>Avbryt efter bladet</button><progress hidden id="wcProgress"></progress><div id="wcCompareStatus" role="status"></div>'+
  '<details><summary>Preliminära mängder per typ och material</summary><div id="wcTotals" style="overflow:auto"></div></details>'+
  '<div id="wcList" style="max-height:24vh;overflow:auto"></div>'
  $('rvAutoStatus').after(panel)
@@ -38,9 +38,11 @@ window.WallReview=(()=>{
    'Kontur '+fmt(Math.hypot(w.a[0]-w.b[0],w.a[1]-w.b[1])/1000)+' m · '+area(w),
    'Uppmätt '+fmt(w.th)+' mm · nominellt '+(w.nominal?w.nominal+' mm':'saknas'),
    w.sources.join(' · '),...w.errors,...w.notes,...w.links,
-   ...w.joints.map(j=>j.kind+' med '+j.other),
+   ...w.nodes.map(n=>n.kinds.join('/')+' vid '+fmt(n.x)+' mm · '+n.ids.join(', ')),
+   ...w.adjustments.map(([a,b])=>'Anslutningsavdrag '+fmt(b-a)+' mm · '+fmt(a)+'–'+fmt(b)+' mm'),
+   ...w.candidates.map(o=>'Öppning att kontrollera · '+o.code+' · '+(o.source||'plantext')+' · inget avdrag'),
    ...w.openings.map(h=>h.kind+' '+h.code+' · '+fmt(h.width)+' × '+(h.height||'?')+' mm · '+h.source+(h.exact?'':' · ej avdraget')),
-   ...(w.layers.length?w.layers.map(l=>l.name+' · '+(l.length!=null?fmt(l.length/1000)+' m':'kontrollera skiktlängd')):['Skikt saknas i underlaget'])
+   ...(w.layers.length?w.layers.map(l=>'Skikt '+l.level+' · '+l.name+' · '+(l.length!=null?fmt(l.length/1000)+' m':'kontrollera skiktlängd')):['Skikt saknas i underlaget'])
   ].join('\n')
   reviewDraw()
  }
@@ -88,20 +90,33 @@ window.WallReview=(()=>{
   const {walls,count,typed,discarded}=active
   $('wcStats').textContent='Referens '+count+' förslag ('+typed+' typade, '+(count-typed)+' okända) · '+discarded+' riskmarkerade eller avvisade. '+walls.length+' rekonstruerade. '+
    Object.keys(names).map(k=>names[k]+' '+walls.filter(w=>w.state===k).length).join(' · ')+' · '+walls.reduce((n,w)=>n+w.openings.length,0)+' öppningar.'
+  $('wcStats').append(document.createTextNode(' Referensbryggor '+debugData.bridge.joined+' · '+active.diagnostics.join(' · ')))
   totals();list()
  }
  function curves(paths,mm){
   const arcs=[]
   for(const path of paths){
    if(!path.stroke)continue
-   let p=null
+   let p=null,previous=null
    for(const [op,a,b,c] of path.commands){
     if(op==='C'&&p){
+     // Two tangent 45-degree cubics can represent one door swing.
+     const dist=(x,y)=>Math.hypot(x[0]-y[0],x[1]-y[1])
+     if(previous){
+      const [start,first,end]=previous,R=dist(start,c)/Math.SQRT2
+      const t=R*4/3*Math.tan(Math.PI/16)
+      const mid=end.map((x,i)=>(x+a[i])/2)
+      if(R*mm>=300&&dist(mid,p)<.01*R&&Math.abs(dist(start,p)-.76537*R)<.02*R&&
+         Math.abs(dist(p,c)-.76537*R)<.02*R&&[dist(first,start),dist(end,p),dist(p,a),dist(b,c)].every(v=>Math.abs(v-t)<.02*R))
+       arcs.push([start.map(x=>x*mm),c.map(x=>x*mm)])
+     }
+     previous=[p,a,b]
      const u=[a[0]-p[0],a[1]-p[1]],v=[b[0]-c[0],b[1]-c[1]]
      const l=Math.hypot(...u),r=Math.hypot(...v),chord=Math.hypot(p[0]-c[0],p[1]-c[1])
      if(l*mm>160&&Math.abs(l/r-1)<.08&&Math.abs(l/chord-.3905)<.03&&Math.abs(u[0]*v[0]+u[1]*v[1])<.08*l*r)
       arcs.push([p.map(x=>x*mm),c.map(x=>x*mm)])
     }
+    if(op!=='C')previous=null
     p=c||a
    }
   }
@@ -112,7 +127,7 @@ window.WallReview=(()=>{
   const view=metricActive,m=reviewMeters(),unit=m*1000,height=wallHeightMeters($('rvHeight').value)*1000
   if(!view||!m||!height||debugData?.token!==reviewToken)return
   const sheet=sheets[reviewIndex],to=p=>p.map(x=>x*unit),from=p=>p.map(x=>x/unit)
-  const seeds=rvCandidates.map((c,i)=>({a:to(c.a),b:to(c.b),th:c.th,ref:i+1,type:displayWallType(c),
+  const seeds=rvCandidates.map((c,i)=>({a:to(c.a),b:to(c.b),th:c.th,ref:i+1,type:c.type||"",
    risk:!!(c.rejected||c.graphicRisk||c.enclosingRisk),hints:c.multiOpenings?.length||(c.windowHit||c.openingGap?1:0)}))
   const job=sh=>sh.text?.match(/UPPDRAG\.?(?:\s*NR)?\s*[: ]?\s*(\d{5,8})\b/i)?.[1]
   const projectId=job(sheet)
@@ -130,18 +145,52 @@ window.WallReview=(()=>{
    return {...(hits[0]||r.hit),code:r.code,p:to(r.p),exact:!!hits.length,conflict:hits.some(h=>h.width!==hits[0].width||h.height!==hits[0].height),
     kind:/^F(?!D)/.test(r.code)?'Fönster':'Dörr'}
   })
+  // Bridge positions were recorded before trimming, corner extension or sorting.
+  const bridges=debugData.bridges.slice()
+  for(const c of rvCandidates){
+   const d=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])
+   if(!d||c.rejected||c.graphicRisk)continue
+   for(const hit of c.multiOpenings||[]){
+    if(!Number.isFinite(hit.x)||!hit.code)continue
+    const center=c.a.map((x,i)=>x+(c.b[i]-x)*hit.x/(m*d))
+    if(!bridges.some(h=>h.code===hit.code&&Math.hypot(...center.map((x,i)=>x-h.center[i]))*unit<120))
+     bridges.push({...hit,center,type:c.type})
+   }
+   if(c.openingCenter&&c.windowHit?.code)bridges.push({...c.windowHit,center:c.openingCenter,type:c.type})
+  }
+  for(const h of bridges){
+   const hits=schedules.filter(s=>s.code===h.code||s.code===h.code.replace(/[HV]$/,''))
+   const p=to(h.center)
+   const conflict=hits.some(s=>s.width!==hits[0].width||s.height!==hits[0].height||
+      h.width&&Math.abs(h.width-s.width)>25||h.height&&h.height!==s.height)
+   openings.push({...h,...hits[0],p,conflict,exact:!!hits.length&&!conflict,bridge:true,
+    source:'Referensbrygga · '+(hits[0]?.source||'uppskattat mått'),kind:/^F(?!D)/.test(h.code)?'Fönster':'Dörr'})
+  }
   const kept=new Set(debugData.kept)
   const query=b=>metricPage.query(b.map(x=>x/unit)).filter(l=>kept.has(l)).map(l=>l.map(to))
   const ctx={id:sheet.key.slice(0,8)+'-'+sheet.page+'-'+(+$('metricView').value+1),height,verified:view.verified,
    registered:w=>overlapsSavedWall('AUTO:'+sheet.key+'|'+sheet.page+':'+[...w.a,...w.b].map(x=>Math.round(x/unit/reviewVP.scale)).join(':')),
-   seeds,labels,openings,query,defs,arcs:curves(metricPage.paths,unit),
+   seeds,labels,openings,query,rawQuery:b=>metricPage.query(b.map(x=>x/unit)).map(l=>l.map(to)),defs,arcs:curves(metricPage.paths,unit),
    chains:view.wallSupport.map(c=>({...c,points:c.points.map(to),helpers:c.helpers.flat().map(h=>h.map(to))})),
    axes:view.axes.map(a=>({...a,line:a.line.map(to)})),blocked:w=>Metrics.blocked(view,[from(w.a),from(w.b)])}
   const walls=WallModel.identify(ctx)
-  active={walls,height,unit,m,view,sheet,related,token:reviewToken,count:seeds.length,typed:seeds.filter(s=>s.type).length,discarded:seeds.filter(s=>s.risk).length}
+  const diagnostics=bridges.map(h=>{
+   const p=to(h.center)
+   const matches=walls.filter(w=>w.openings.some(o=>o.code===h.code&&Math.hypot(...o.p.map((x,i)=>x-p[i]))<100))
+   return h.code+' · '+(matches.length===1?matches[0].id:'ej entydigt kopplad, kontrollera smygar, läge och mått')
+  })
+  active={diagnostics,walls,height,unit,m,view,sheet,related,token:reviewToken,count:debugData.reference.count,typed:debugData.reference.typed,discarded:seeds.filter(s=>s.risk).length}
   $('wcFilter').value='all';$('wcCompare').disabled=false;$('wcCompare').textContent='Kontrollera mot andra ritningar'
   const heights=facadeSources(related,sheet).filter(r=>r.section&&r.dims.includes(Math.round(height)))
   $('wcCompareStatus').textContent=heights.length?'Sektionsblad med samma höjdtal (ej bekräftad våningskoppling) · '+heights.map(r=>r.s.name).join(', '):'Ingen bekräftad sektionshöjd.'
+  const session=active
+  active.initial=$('wcCompareStatus').textContent
+  journal('last').then(last=>{
+   if(active===session&&!job&&last?.plan===sheet.key&&last.page===sheet.page){
+    $('wcCompareStatus').textContent+=' Föregående kontroll avbröts vid '+last.file+'. Slutförda blad återanvänds.'
+    $('wcCompare').textContent='Återuppta kontroll'
+   }
+  }).catch(()=>{})
   panel.hidden=false;panel.open=true
   describe();reviewDraw()
  }
@@ -179,23 +228,40 @@ window.WallReview=(()=>{
  $('wcFilter').onchange=()=>{if(active){select(null);list()}}
  panel.ontoggle=()=>{if(active){detail.hidden=!show()||!active.focus;reviewDraw()}}
  // Other disciplines are corroboration only. No raw text changes a length or an opening.
- async function compare(){
-  const a=active;if(!a)return
-  $('wcCompare').disabled=true
-  const report=$('wcCompareStatus'),prior=report.textContent
-  const entries=facadeSources(a.related,a.sheet)
-  const others=a.related.filter(s=>s!==a.sheet&&(/^K-/i.test(s.name.split('/').pop())||entries.some(e=>e.s===s)))
+ // Only compact matches and a recovery marker. No PDF copies or project writes.
+ let database,job
+ async function journal(key,value){
+  if(!database)database=new Promise((resolve,reject)=>{
+   const req=indexedDB.open('bm-wall-check-161',1)
+   req.onupgradeneeded=()=>req.result.createObjectStore('results')
+   req.onsuccess=()=>resolve(req.result)
+   req.onerror=()=>reject(req.error)
+  })
+  const db=await database
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('results',value===undefined?'readonly':'readwrite')
+   const store=tx.objectStore('results')
+   const req=value===undefined?store.get(key):store.put(value,key)
+   tx.oncomplete=()=>resolve(req.result)
+   tx.onabort=()=>reject(tx.error)
+  })
+ }
+ async function digest(data){
+  return pdfHash(new TextEncoder().encode(JSON.stringify(data)))
+ }
+ async function scan(a,sh,entries){
   const matches=new Map(a.walls.map(w=>[w,{facades:[],structure:[]}]))
-  let read=0,failed=0
-  for(const sh of others){
-   if(a!==active)return
-   report.textContent='Kontrollerar '+(++read)+' av '+others.length+' · '+sh.name
-   try{
-    const page=await docs.get(sh.key).getPage(sh.page),v=page.getViewport({scale:1})
+  const doc=await archiveDocument(sh.key)
+  let page
+  try{
+    page=await doc.getPage(sh.page)
+    const v=page.getViewport({scale:1})
     const items=(await page.getTextContent()).items,paths=[],lines=vectorSegments(await page.getOperatorList(),v,paths)
     const source=sh.name+' s. '+sh.page
     const entry=entries.find(e=>e.s===sh)
-    for(const view of entry?.views||[]){
+    const canMatch=a.walls.some(w=>w.group==="Yttervägg"&&w.openings.filter(o=>o.exact).length>=2)
+    if(lines.length>100000)throw Error("För komplext blad")
+    if(canMatch)for(const view of entry?.views||[]){
      const scale=facadeScaleEvidence(items,v,lines,view.scale)
      if(!scale.verified)continue
      const rects=facadeRectangles(facadeJoinSegments(lines,scale.m),facadeBand(view,entry.views,v.width,v.height),scale.m)
@@ -208,10 +274,11 @@ window.WallReview=(()=>{
     }
     if(/^K-/i.test(sh.name.split('/').pop())&&sourceKind(sh.name,sh.kind)==='Plan'){
      const views=Metrics.analyze(lines,paths,Metrics.textItems(items,v),v).views
+     const index=Metrics.index(lines)
      for(const v2 of views){
       const fit=Metrics.register(a.view,v2)
       if(!fit)continue
-      const index=Metrics.index(lines)
+
       for(const w of a.walls){
        const [p,q]=[w.a,w.b].map(p=>fit.transform(p.map(x=>x/a.unit)).map(x=>x/v2.mm))
        if(Metrics.blocked(v2,[p,q]))continue
@@ -221,11 +288,52 @@ window.WallReview=(()=>{
       }
      }
     }
-   }catch{failed++}
-   await new Promise(resolve=>setTimeout(resolve,0))
+    return [...matches.values()]
+  }finally{
+   try{page?.cleanup()}finally{await doc.destroy()}
   }
-  if(a!==active)return
-  let linked=0
+ }
+ $('wcStop').onclick=()=>{if(job){job.stop=true;$('wcStop').disabled=true}}
+ async function compare(){
+  const a=active;if(!a||job)return
+  const task=job={stop:false}
+  const report=$('wcCompareStatus'),bar=$('wcProgress'),stop=$('wcStop')
+  stop.hidden=bar.hidden=false;stop.disabled=false;$('wcCompare').disabled=true
+  let read=0,failed=0,reused=0,linked=0
+  const issues=[]
+  try{
+   const entries=facadeSources(a.related,a.sheet)
+   const others=a.related.filter(s=>s!==a.sheet&&(/^K-/i.test(s.name.split('/').pop())||entries.some(e=>e.s===s)))
+   const matches=new Map(a.walls.map(w=>[w,{facades:[],structure:[]}]))
+   const signature=await digest([a.sheet.key,a.sheet.page,a.unit,a.view.mm,a.view.verified,[...a.view.anchors],
+     a.walls.map(w=>[w.id,w.a,w.b,w.group,w.openings.map(o=>[o.p,o.kind,o.width,o.height,o.exact])])])
+   bar.max=others.length||1;bar.value=0
+   for(const sh of others){
+    if(a!==active)return
+    if(task.stop)break
+    const key=await digest([signature,sh.key,sh.page,sh.name,sh.kind])
+    const safe=key&&signature&&[sh,a.sheet].every(s=>/^[a-f0-9]{64}$/.test(s.key))
+    report.textContent='Kontrollerar '+(read+1)+' av '+others.length+' · '+sh.name+' s. '+sh.page+' · kvar efter detta '+(others.length-read-1)
+    try{
+     let rows=safe&&await journal(key)
+     if(rows)reused++
+     else{
+      await journal('last',{plan:a.sheet.key,page:a.sheet.page,file:sh.name,n:read})
+      rows=await scan(a,sh,entries)
+      if(safe)await journal(key,rows)
+     }
+     if(a!==active)return
+     rows.forEach((row,i)=>{
+      const m=matches.get(a.walls[i])
+      for(const field of ['facades','structure'])m[field].push(...row[field])
+     })
+    }catch(error){failed++;issues.push(sh.name+' s. '+sh.page+' · '+error.message)}
+    bar.value=++read
+    await new Promise(resolve=>setTimeout(resolve,0))
+   }
+   if(a!==active)return
+   await journal('last',null)
+   if(a!==active)return
   for(const [w,hits] of matches){
    w.links=[]
    for(const [kind,rows] of [['Fasad',hits.facades],['K-plan',hits.structure]]){
@@ -234,9 +342,12 @@ window.WallReview=(()=>{
    }
    if(hits.facades.length===1||hits.structure.length===1)linked++
   }
-  report.textContent=prior+' '+read+' blad · '+linked+' väggar med en träff · '+failed+' olästa blad. Kontrollera våningsplan och orientering. Inga mängder ändrade.'
-  if(a.focus)select(a.focus)
-  $('wcCompare').textContent='Kontroll genomförd'
+   const more=read<others.length||failed>0
+   report.textContent=a.initial+' '+(more?'Delresultat · ':'')+read+' blad · '+reused+' återanvända · '+(others.length-read)+' kvar · '+linked+' väggar med en träff · '+failed+' olästa blad. Kontrollera våningsplan och orientering. Inga mängder ändrade. '+issues.slice(0,3).join(' · ')
+   if(a.focus)select(a.focus)
+   $('wcCompare').textContent=more?'Återuppta kontroll':'Kontroll genomförd'
+  }catch(error){if(a===active)report.textContent='Kontrollen avbröts · '+error.message}
+  finally{job=null;bar.hidden=stop.hidden=true;$('wcCompare').disabled=false}
  }
  $('wcCompare').onclick=compare
  return {show,run,reset,draw,get current(){return active}}
