@@ -144,3 +144,33 @@ test('Sned vägg och fönster, separata mått',()=>{
  const ws=c.run()
  assert.equal(ws.length,1);assert.equal(ws[0].q.windows,1.08)
 })
+test('Överlapp med väggregistret visas men ingår inte i förslagssumman',()=>{
+ const c=project();c.add(0,4400);c.registered=()=>true
+ const ws=c.run()
+ assert.equal(ws[0].state,'uncertain')
+ assert.equal(W.totals(ws,[],scope.recipeQuantity).types.length,0)
+})
+test('Två parallella väggar kan inte få samma dörravdrag',()=>{
+ const c=row(['Dörr'])
+ for(const l of [...c.lines])c.lines.push(l.map(([x,y])=>[x,y+300]))
+ for(const s of [...c.seeds])c.seeds.push({...s,a:[s.a[0],300],b:[s.b[0],300]})
+ const ws=c.run()
+ assert.equal(ws.length,2)
+ assert.ok(ws.every(w=>w.state==='conflict'))
+ assert.equal(W.totals(ws,[],scope.recipeQuantity).types.length,0)
+})
+test('Fönster genom kontinuerlig bröstningslinje kräver karm och smygar',()=>{
+ const c=project();c.add(0,5000);c.open(1000,'Fönster',1200)
+ assert.equal(c.run()[0].q.net,null)
+ c.lines.push([[1000,0],[2200,0]])
+ assert.equal(c.run()[0].q.windows,1.44)
+})
+test('Anslutningens avdrag påverkas inte av ordningen på indata',()=>{
+ const c=project()
+ c.add(0,6000,0,'IV1')
+ c.lines.push([[2900,-3000],[2900,3000]],[[3100,-3000],[3100,3000]])
+ c.seeds.push({a:[3000,-3000],b:[3000,3000],th:200,type:'IV1',ref:2})
+ const first=c.run().map(w=>[w.id,w.q.length])
+ c.seeds.reverse()
+ assert.deepEqual(c.run().map(w=>[w.id,w.q.length]),first)
+})

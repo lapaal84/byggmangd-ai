@@ -290,6 +290,7 @@ function identify(ctx){
   w.id=ctx.id+'-V'+String(i+1).padStart(3,'0');w.cuts=[]
   evidence(w,ctx)
   if(!ctx.verified)w.notes.push('Skala ej styrkt')
+  if(ctx.registered?.(w))w.notes.push('Överlapp med registrerad vägg på samma sida')
   if(ctx.blocked?.(w))w.errors.push('Måttkonflikt')
   if(!w.type||!w.nominal)w.notes.push('Ofullständig typdefinition')
   for(const o of ctx.openings){
@@ -323,7 +324,7 @@ function totals(walls,recipes,quantityFn,draft){
  const layersByName=new Map()
  const types=new Map(),materials=new Map(),seen=new Set(),omitted=[]
  for(const w of walls){
-  if(seen.has(w.id)||w.state==='conflict'||w.q.net==null)continue
+  if(seen.has(w.id)||w.state==='conflict'||w.state==='uncertain'||w.q.net==null)continue
   seen.add(w.id)
   const key=w.type||'Okänd',t=types.get(key)||{type:key,count:0,length:0,gross:0,doors:0,windows:0,net:0}
   t.count++

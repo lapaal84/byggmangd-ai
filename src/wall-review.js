@@ -25,7 +25,7 @@ window.WallReview=(()=>{
  function filtered(w){
   const f=$('wcFilter').value
   return f==='all'||w.state===f||f===w.group||f==='exceptions'&&(w.notes.length||w.errors.length)||
-   f==='openings'&&w.openings.length||f==='duplicates'&&(w.alternatives.length>1||w.errors.some(t=>t.includes('Överlapp')))
+   f==='openings'&&w.openings.length||f==='duplicates'&&(w.alternatives.length>1||w.notes.some(t=>t.includes('Överlapp'))||w.errors.some(t=>t.includes('Överlapp')))
  }
  function area(w){
   const q=w.q
@@ -114,14 +114,17 @@ window.WallReview=(()=>{
   const sheet=sheets[reviewIndex],to=p=>p.map(x=>x*unit),from=p=>p.map(x=>x/unit)
   const seeds=rvCandidates.map((c,i)=>({a:to(c.a),b:to(c.b),th:c.th,ref:i+1,type:displayWallType(c),
    risk:!!(c.rejected||c.graphicRisk||c.enclosingRisk),hints:c.multiOpenings?.length||(c.windowHit||c.openingGap?1:0)}))
+  const job=sh=>sh.text?.match(/UPPDRAG\.?(?:\s*NR)?\s*[: ]?\s*(\d{5,8})\b/i)?.[1]
+  const projectId=job(sheet)
+  const related=sheets.filter(sh=>!projectId||!job(sh)||job(sh)===projectId)
   const defs=Object.create(null)
   const labels=Metrics.textItems(items,reviewVP).map(t=>({p:to(t.p),code:t.s.toUpperCase().replace(/\s/g,'')})).filter(t=>/^(YV|IVB?|V)\d{1,3}$/.test(t.code))
   for(const t of new Set([...seeds.map(s=>s.type),...labels.map(l=>l.code)].filter(Boolean))){
-   const sources=sheets.filter(sh=>sh.definitions?.[t])
+   const sources=related.filter(sh=>sh.definitions?.[t])
    const match=wallDefinitionConsensus(sources.map(sh=>sh.definitions[t]))
    defs[t]={...match.definition,conflict:match.status==='conflict',source:sources.map(sh=>sh.name+' s. '+sh.page).join(', ')}
   }
-  const schedules=sheets.flatMap(sh=>openingSchedule(sh.text||'').map(o=>({...o,source:sh.name+' s. '+sh.page})))
+  const schedules=related.flatMap(sh=>openingSchedule(sh.text||'').map(o=>({...o,source:sh.name+' s. '+sh.page})))
   const openings=(debugData.openingFirst||[]).map(r=>{
    const hits=schedules.filter(s=>s.code===r.code||s.code===r.code.replace(/[HV]$/,''))
    return {...(hits[0]||r.hit),code:r.code,p:to(r.p),exact:!!hits.length,conflict:hits.some(h=>h.width!==hits[0].width||h.height!==hits[0].height),
@@ -130,13 +133,14 @@ window.WallReview=(()=>{
   const kept=new Set(debugData.kept)
   const query=b=>metricPage.query(b.map(x=>x/unit)).filter(l=>kept.has(l)).map(l=>l.map(to))
   const ctx={id:sheet.key.slice(0,8)+'-'+sheet.page+'-'+(+$('metricView').value+1),height,verified:view.verified,
+   registered:w=>overlapsSavedWall('AUTO:'+sheet.key+'|'+sheet.page+':'+[...w.a,...w.b].map(x=>Math.round(x/unit/reviewVP.scale)).join(':')),
    seeds,labels,openings,query,defs,arcs:curves(metricPage.paths,unit),
    chains:view.wallSupport.map(c=>({...c,points:c.points.map(to),helpers:c.helpers.flat().map(h=>h.map(to))})),
    axes:view.axes.map(a=>({...a,line:a.line.map(to)})),blocked:w=>Metrics.blocked(view,[from(w.a),from(w.b)])}
   const walls=WallModel.identify(ctx)
-  active={walls,height,unit,m,view,sheet,token:reviewToken,count:seeds.length,typed:seeds.filter(s=>s.type).length,discarded:seeds.filter(s=>s.risk).length}
+  active={walls,height,unit,m,view,sheet,related,token:reviewToken,count:seeds.length,typed:seeds.filter(s=>s.type).length,discarded:seeds.filter(s=>s.risk).length}
   $('wcFilter').value='all';$('wcCompare').disabled=false;$('wcCompare').textContent='Kontrollera mot andra ritningar'
-  const heights=facadeSources(sheets,sheet).filter(r=>r.section&&r.dims.includes(Math.round(height)))
+  const heights=facadeSources(related,sheet).filter(r=>r.section&&r.dims.includes(Math.round(height)))
   $('wcCompareStatus').textContent=heights.length?'Sektionsblad med samma höjdtal (ej bekräftad våningskoppling) · '+heights.map(r=>r.s.name).join(', '):'Ingen bekräftad sektionshöjd.'
   panel.hidden=false;panel.open=true
   describe();reviewDraw()
@@ -148,8 +152,9 @@ window.WallReview=(()=>{
   })
  }
  $('rvAutoList').addEventListener('click',e=>{
-  if(active&&e.target.matches('button')&&/Avvisa|Frigör/.test(e.target.textContent)){reset();reviewDraw()}
+  if(active&&e.target.matches('button')&&/Avvisa|Frigör|Registrerad/.test(e.target.textContent)){reset();reviewDraw()}
  })
+ $('batchApprove').addEventListener('click',()=>{if(active){reset();reviewDraw()}})
  function draw(){
   if(!show())return
   const {walls,unit,focus}=active,ctx=ro.getContext('2d')
@@ -178,8 +183,8 @@ window.WallReview=(()=>{
   const a=active;if(!a)return
   $('wcCompare').disabled=true
   const report=$('wcCompareStatus'),prior=report.textContent
-  const entries=facadeSources(sheets,a.sheet)
-  const others=sheets.filter(s=>s!==a.sheet&&(/^K-/i.test(s.name.split('/').pop())||entries.some(e=>e.s===s)))
+  const entries=facadeSources(a.related,a.sheet)
+  const others=a.related.filter(s=>s!==a.sheet&&(/^K-/i.test(s.name.split('/').pop())||entries.some(e=>e.s===s)))
   const matches=new Map(a.walls.map(w=>[w,{facades:[],structure:[]}]))
   let read=0,failed=0
   for(const sh of others){
