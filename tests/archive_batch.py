@@ -85,7 +85,7 @@ def run(pw,engine,url):
     p.locator('#showArchive').click()
     assert '(1)' in p.inner_text('#linkVerified')
     assert 'Möjlig revision' in p.inner_text('#archiveLinks') and 'Annat projekt-ID' in p.inner_text('#archiveLinks')
-    p.evaluate("Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}")
+    p.evaluate("() => {Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}}")
     p.once('dialog',lambda d:d.accept())
     p.locator('#linkVerified').click()
     p.wait_for_function('!busy')
@@ -94,6 +94,32 @@ def run(pw,engine,url):
     p=opened()
     assert p.evaluate("async()=>state.files.length===1 && await archiveOp('readonly',o=>o.count())===4")
     print(engine,'R08 revision and foreign ID blocked, failed save preserves original OK')
+    context=browser.new_context(**pw.devices['iPad Pro 11'])
+    p=opened()
+    # Suspend after IndexedDB commit, before the manifest checkpoint.
+    p.evaluate("""() => {
+      const original=archiveOp;
+      archiveOp=async (mode,action)=>{
+        const result=await original(mode,action);
+        if(mode==='readwrite'){window.committed=true;await new Promise(()=>{});}
+        return result;
+      };
+    }""")
+    p.locator('#files').set_input_files({'name':'pause.pdf','mimeType':'application/pdf','buffer':base64.b64decode(drawing(90))})
+    p.wait_for_function('window.committed')
+    p.close()
+    p=opened()
+    assert p.evaluate("state.files.length===0 && !!state.archiveId")
+    p.locator('#showArchive').click()
+    assert '(1)' in p.inner_text('#linkVerified')
+    assert 'Samma projekt-ID' in p.inner_text('#archiveLinks')
+    p.once('dialog',lambda d:d.accept())
+    p.locator('#linkVerified').click()
+    p.wait_for_function('!busy')
+    p.close()
+    p=opened()
+    assert p.evaluate('docs.size===1 && state.files.length===1 && sheets.length===1')
+    print(engine,'R09 actual interruption after PDF commit, recovery and restart OK')
     browser.close()
 
 with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Static,directory=os.getenv('APP_ROOT','.'))) as http, sync_playwright() as pw:
