@@ -18,7 +18,7 @@ with sync_playwright() as pw:
             page.locator('#files').set_input_files(files)
             page.wait_for_function('!busy && docs.size===80 && sheets.length===117')
             print(version,'80/117 import',round(time.monotonic()-t,2),'s, workers',len(page.workers))
-            if version=='0.5.16.1':
+            if version=='0.5.16.2':
                 assert len(page.workers)<=4
             browser.close()
             http.shutdown()

@@ -5,7 +5,7 @@ from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 root=Path(os.environ['APP_ROOT'])
 html=(root/'index.html').read_text()
-assert 'TESTMILJÖ' in html and '0.5.16.1' in html
+assert 'TESTMILJÖ' in html and '0.5.16.2' in html
 class Static(SimpleHTTPRequestHandler):
     extensions_map={'.mjs':'text/javascript'}
     def log_message(self,*args):
@@ -13,7 +13,7 @@ class Static(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith('/?old'):
             retry='checkVersion=' in self.path
-            content=html if retry and 'always' not in self.path else html.replace('0.5.16.1','0.5.15')
+            content=html if retry and 'always' not in self.path else html.replace('0.5.16.2','0.5.15')
             self.send_response(200)
             self.send_header('Content-type','text/html;charset=utf-8')
             self.end_headers()
@@ -30,7 +30,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Static,directory=str(
         p.wait_for_function('navigator.serviceWorker.controller && window.pdfjsLib && !busy')
         p.evaluate("localStorage.probe='synthetic'")
         p.goto(url+'?old')
-        assert p.inner_text('header small')=='0.5.16.1'
+        assert p.inner_text('header small')=='0.5.16.2'
         assert p.evaluate("typeof WallReview==='object' && typeof WallModel==='object'")
         p.goto(url+'?old=always')
         assert 'kunde inte verifieras' in p.inner_text('body')

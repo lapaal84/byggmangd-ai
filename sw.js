@@ -1,5 +1,5 @@
 // Test host only. No project data or PDF traffic is intercepted.
-const release='0.5.16.1'
+const release='0.5.16.2'
 self.addEventListener('install', e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate', e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',e=>{

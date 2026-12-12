@@ -9,7 +9,7 @@ def read(path):
     return subprocess.check_output(['git','-C',str(src),'show',rev+':'+path])
 site=Path('site')
 site.mkdir(exist_ok=True)
-files=['index.html','manifest.webmanifest','sw.js','icon.png','src/geometry.js','src/walls.js','src/wall-review.js','src/metrics.js','src/quantities.js','vendor/pdf.min.mjs','vendor/pdf.worker.min.mjs','vendor/jszip.min.js','vendor/LICENSE-pdfjs.txt','vendor/LICENSE-jszip.txt']
+files=['index.html','manifest.webmanifest','sw.js','icon.png','src/geometry.js','src/discovery.js','src/walls.js','src/wall-review.js','src/metrics.js','src/quantities.js','vendor/pdf.min.mjs','vendor/pdf.worker.min.mjs','vendor/jszip.min.js','vendor/LICENSE-pdfjs.txt','vendor/LICENSE-jszip.txt']
 for name in files:
     path=site/name
     path.parent.mkdir(exist_ok=True)
@@ -36,7 +36,7 @@ import hashlib,base64
 for script in [x for x in files if x.startswith('src/')]:
     digest=base64.b64encode(hashlib.sha384((site/script).read_bytes()).digest()).decode()
     s=s.replace('src="./'+script+'"','src="./'+script+'?v='+version+'" integrity="sha384-'+digest+'"')
-assert s.count('integrity="sha384-')==5
+assert s.count('integrity="sha384-')==6
 page.write_text(s)
 m=site/'manifest.webmanifest'
 manifest=json.loads(m.read_text())

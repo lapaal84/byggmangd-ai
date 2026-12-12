@@ -49,9 +49,9 @@ def run(pw,engine,url,prior=None):
     p.on('dialog',lambda d:d.accept())
     if prior:
         for file in ("walls.js","wall-review.js"):
-            old=Path(prior).parent/("prior161-"+file)
+            old=Path(prior).parent/("prior162-"+file)
             if old.exists():
-                p.route(url+"src/"+file,lambda r:r.fulfill(status=200,content_type='text/javascript',body=(old.parent/("prior161-"+r.request.url.split('/')[-1])).read_text()))
+                p.route(url+"src/"+file+"*",lambda r:r.fulfill(status=200,content_type='text/javascript',body=(old.parent/("prior162-"+r.request.url.split('/')[-1].split('?')[0])).read_text()))
         p.route(url,lambda r:r.fulfill(status=200,content_type='text/html',body=Path(prior).read_text()))
     p.goto(url)
     p.wait_for_function('window.pdfjsLib && !busy && !document.querySelector("#files").disabled')
@@ -77,6 +77,18 @@ def run(pw,engine,url,prior=None):
         w=result[0]
         assert w[4]==count and abs(w[1]['length']-(1+1.9*count))<.001,w
         assert abs(w[1]['doors']-1.89*count)<.001 and abs(w[1]['net']-(2.7*(1+1.9*count)-1.89*count))<.001,w
+        assert 'Ny motor' in p.inner_text('#wcLegend')
+        p.select_option('#wcPaint','old')
+        assert p.evaluate("!WallReview.show() && $('wcFilter').value==='reference'")
+        assert 'Tidigare motor' in p.inner_text('#wcLegend')
+        p.select_option('#wcPaint','type')
+        assert p.evaluate("WallReview.show()")
+        assert 'YV03' in p.inner_text('#wcLegend')
+        for layer in ('wcUncertain','wcAlternatives'):
+            p.evaluate("id=>$(id).click()",layer)
+            assert p.is_checked('#'+layer)
+            p.evaluate("id=>$(id).click()",layer)
+        p.select_option('#wcPaint','state')
         p.select_option('#wcFilter','reference')
         assert p.evaluate('!WallReview.show()')
         p.select_option('#wcFilter','all')

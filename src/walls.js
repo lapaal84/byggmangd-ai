@@ -66,7 +66,7 @@ function typeAt(w,labels,defs){
  w.def=defs[w.type]
  if(w.def?.conflict)w.errors.push('Motstridiga väggdefinitioner')
  w.nominal=w.def?.th||null
- if(w.type&&!w.direct)w.sources.push('Typförslag från referensmotorn')
+ if(w.type&&!w.direct)w.sources.push(w.rawOnly?'Typ via råkontur':'Typförslag från referensmotorn')
  if(w.nominal&&Math.abs(w.nominal-w.th)>Math.max(6,w.nominal*.03))w.errors.push('Tjocklek avviker från väggregister')
 }
 function jamb(ends,x,half){
@@ -104,7 +104,7 @@ function pieces(group,ctx){
  const xs=group.seeds.flatMap(s=>[loc(group,s.a)[0],loc(group,s.b)[0]])
  const start=Math.min(...xs),end=Math.max(...xs)
  const base={...group,a:at(group,start),b:at(group,end)}
- const {faces,ends}=localLines(base,ctx.query,base.th+50)
+ const {faces,ends}=localLines(base,group.seeds.every(s=>s.raw)&&ctx.rawQuery||ctx.query,base.th+50)
  // Filtered strokes establish the wall. Raw geometry can corroborate an
  // opening but cannot create a wall or supply either face of a pier.
  const raw=ctx.rawQuery?localLines(base,ctx.rawQuery,base.th+50):{faces,ends}
@@ -156,6 +156,10 @@ function pieces(group,ctx){
   const {l,r,owners,types,openings}=row
   const w={...frame(at(base,l),at(base,r)),th:base.th,types,openings,errors:[],notes:[],sources:['Två väggkonturer'],links:[],layers:[],joints:[],
    alternatives:unique(owners.map(t=>t.s.ref)),bounds:[0,r-l]}
+  w.rawOnly=owners.every(t=>t.s.raw)
+  w.rawSupport=unique(owners.filter(t=>t.s.raw).flatMap(t=>t.s.support))
+  if(w.rawSupport.length)w.sources.push('PDF-konturer · '+w.rawSupport.join(', '))
+  if(w.rawOnly)w.notes.push('Nytt konturförslag · kontrollera utbredning och typ')
   if(row.unresolved)w.notes.push('Öppning utan säker fortsättning')
   if(owners.some(t=>t.l<l-25||t.r>r+25))w.notes.push('Längdalternativ begränsat av konturer')
   if(owners.some(t=>t.s.hints>openings.length))w.notes.push('Öppningsförslag utan styrkt geometri')
@@ -186,6 +190,10 @@ function parallels(walls){
    if(Math.min(len(a),right)-Math.max(0,left)<=2||Math.max(Math.abs(y),Math.abs(Y))>=(w.th+a.th)/2-2)continue
    if(left>=-12&&right<=len(a)+12&&Math.abs(y)+w.th/2<=a.th/2+6&&(!w.type||a.type===w.type)){
     if(w.type===a.type&&Math.abs(w.th-a.th)<13&&Math.abs(y)<10)a.sources.push('Samma vägg · alternativ längd '+Math.round(len(w))+' mm')
+    if(!w.rawOnly&&a.rawOnly){
+     a.rawOnly=false
+     a.notes.push('Möjligt materialskikt inom råkontur')
+    }
     a.alternatives=unique(a.alternatives.concat(w.alternatives))
     if(w.openings.length&&w.openings.some(h=>!a.openings.some(o=>norm(sub(h.p,o.p))<15)))a.errors.push('Olika öppningar i överlappande förslag')
     absorbed=true;break

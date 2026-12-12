@@ -19,8 +19,8 @@ function worker(versions){
  return {request,requests}
 }
 test('Äldre startsida efter processomstart medför ny versionskontroll',async()=>{
- const {request,requests}=worker(['0.5.15','0.5.16.1'])
- assert.match(await (await request()).text(),/0\.5\.16\.1/)
+ const {request,requests}=worker(['0.5.15','0.5.16.2'])
+ assert.match(await (await request()).text(),/0\.5\.16\.2/)
  assert.match(requests[1],/checkVersion=/)
 })
 test('Två gamla svar stoppas och en nyare version släpps igenom',async()=>{

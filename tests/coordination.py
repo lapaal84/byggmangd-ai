@@ -93,6 +93,26 @@ def run(pw,engine,url):
     assert any('A-40-3-01' in s for s in links),(links,p.text_content('#wcCompareStatus'))
     assert w[1]==p.evaluate('WallReview.current.walls[0].q')
     assert p.evaluate('state.walls.length===0')
+    assert p.evaluate('WallReview.current.elevations.filter(o=>o.width).length>=2')
+    p.evaluate("WallReview.current.walls[0].openings=[]")
+    p.evaluate("$('wcCompare').onclick()")
+    assert p.evaluate('WallReview.current.elevations.filter(o=>o.width).length>=2')
+    assert p.evaluate('WallReview.current.walls[0].openings.length===0')
+    assert '0 återanvända' in p.inner_text('#wcCompareStatus')
+    p.evaluate("$('wcCompare').onclick()")
+    assert '0 återanvända' not in p.inner_text('#wcCompareStatus')
+    # Cached data bearing an earlier engine version must be ignored.
+    p.evaluate('''async()=>{
+      const db=await new Promise(ok=>{const r=indexedDB.open('bm-wall-check-162');r.onsuccess=()=>ok(r.result)})
+      const tx=db.transaction('results','readwrite')
+      const req=tx.objectStore('results').openCursor()
+      req.onsuccess=()=>{const c=req.result;if(!c)return
+       if(c.key!=='last')c.update({...c.value,version:'0.5.16.1'})
+       c.continue()}
+      await new Promise(ok=>tx.oncomplete=ok);db.close()
+    }''')
+    p.evaluate("$('wcCompare').onclick()")
+    assert '0 återanvända' in p.inner_text('#wcCompareStatus')
     assert not errors,errors
     print(engine,'K registration, facade positions, type, section, schedule, 10.44 m² net, no repeated deduction OK')
     browser.close()
