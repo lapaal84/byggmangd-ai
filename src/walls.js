@@ -66,6 +66,7 @@ function typeAt(w,labels,defs){
  w.def=defs[w.type]
  if(w.def?.conflict)w.errors.push('Motstridiga väggdefinitioner')
  w.nominal=w.def?.th||null
+ if(w.type&&!w.direct)w.sources.push('Typförslag från referensmotorn')
  if(w.nominal&&Math.abs(w.nominal-w.th)>Math.max(6,w.nominal*.03))w.errors.push('Tjocklek avviker från väggregister')
 }
 function jamb(ends,x,half){
@@ -95,7 +96,7 @@ function opening(w,l,r,ctx){
  if(kind==='Fönster'&&arc)return null
  if(!arc&&!o?.exact&&!frame.length)return null
  if(!o&&labels.some(h=>h.kind==='Fönster'))return null
- return {kind,code:o?.code||'Dörrbåge',width:o?.width||r-l,height:o?.height||null,
+ return {kind,label:o,code:o?.code||'Dörrbåge',width:o?.width||r-l,height:o?.height||null,
   a:at(w,l),b:at(w,r),p:at(w,mid),exact:!!(o?.exact&&o.height),source:[o?.source,arc?'båge':'',frame.length?'karm':'','två smygar'].filter(Boolean).join(' · ')}
 }
 function pieces(group,ctx){
@@ -121,7 +122,12 @@ function pieces(group,ctx){
   if(!owners.length&&!pier){last=null;continue}
   const types=unique(owners.map(o=>o.s.type).filter(Boolean))
   const op=last&&opening(base,last.r,l,ctx)
+  if(last&&l-last.r>=300&&!op&&ctx.openings.some(o=>{
+   const [x,y]=loc(base,o.p)
+   return x>last.r&&x<l&&Math.abs(y)<half+300
+  }))last.unresolved=true
   if(op&&(!types.length||!last.types.length||types.every(t=>last.types.includes(t)))){
+   if(pier&&!last.pending)last.rollback=[last.r,last.openings.length]
    last.r=r;last.openings.push(op);last.types=unique(last.types.concat(types));last.owners.push(...owners)
    last.pending=pier
   }else if(!pier){
@@ -129,10 +135,14 @@ function pieces(group,ctx){
    out.push(last)
   }else last=null
  }
- return out.filter(row=>!row.pending).map(row=>{
+ return out.map(row=>{
+  if(row.pending){
+   row.r=row.rollback[0];row.openings.length=row.rollback[1];row.unresolved=true
+  }
   const {l,r,owners,types,openings}=row
   const w={...frame(at(base,l),at(base,r)),th:base.th,types,openings,errors:[],notes:[],sources:['Två väggkonturer'],links:[],layers:[],joints:[],
    alternatives:unique(owners.map(t=>t.s.ref)),bounds:[0,r-l]}
+  if(row.unresolved)w.notes.push('Öppning utan säker fortsättning')
   if(owners.some(t=>t.l<l-25||t.r>r+25))w.notes.push('Längdalternativ begränsat av konturer')
   if(owners.some(t=>t.s.hints>openings.length))w.notes.push('Öppningsförslag utan styrkt geometri')
   // A continuous sill may cross a window. Require both jambs and a
@@ -183,11 +193,12 @@ function join(walls){
   a.joints.push({kind,x,other:b.id});b.joints.push({kind,x:y,other:a.id})
   if(Math.abs(den)<.999){a.errors.push('Sned anslutning');b.errors.push('Sned anslutning');continue}
   // Through wall takes the junction. At a corner the thicker wall runs through.
-  const owner=A===B?(a.th>=b.th?a:b):A?b:a
+  const priority=a.th-b.th||len(a)-len(b)||Math.abs(a.u[0])-Math.abs(b.u[0])||a.u[1]-b.u[1]
+  const owner=A===B?(priority>=0?a:b):A?b:a
   const cut=owner===a?b:a,t=cut===a?x:y
   const interval=[clamp(t-owner.th/2,0,len(cut)),clamp(t+owner.th/2,0,len(cut))]
   if(interval[1]>interval[0])cut.cuts.push(interval)
-  if(A&&B)owner.notes.push('Kontrollera genomgående skikt i hörn')
+  if(A===B){for(const w of [a,b])w.notes.push('Kontrollera genomgående skikt vid '+kind.toLowerCase())}
  }
 }
 function lengthAfter(a,b,cuts){
@@ -195,7 +206,10 @@ function lengthAfter(a,b,cuts){
 }
 function layerLengths(w,ctx){
  const {faces}=localLines(w,ctx.query,w.th+100)
- const rows=(w.def?.material||[]).map(name=>({name,th:+(name.match(/^\s*(\d+(?:[.,]\d+)?)\s*(?:mm\s*)?(?=[A-Za-zÅÄÖåäö])/i)?.[1]?.replace(',','.')||0)}))
+ const rows=(w.def?.material||[]).map(name=>{
+  const m=name.match(/^\s*(\d+(?:[.,]\d+)?)(?:\s*[x×]\s*(\d+))?\s*(?:mm\s*)?(?=[A-Za-zÅÄÖåäö])/i)
+  return {name,th:Number((m?.[2]||m?.[1]||'0').replace(',','.'))}
+ })
  if(!rows.length)return []
  const exact=rows.every(r=>r.th>0)&&Math.abs(rows.reduce((a,b)=>a+b.th,0)-w.th)<=5
  function ranges(offset){
@@ -231,7 +245,10 @@ function evidence(w,ctx){
   if(Math.abs(first[1]-last[1])>5||Math.abs(first[1])>1500)continue
   const ends=[first[0],last[0]].sort((a,b)=>a-b)
   if(Math.abs(ends[0])>12||Math.abs(ends[1]-L)>12)continue
-  const reaches=x=>c.helpers.some(h=>h.map(p=>loc(w,p)).every(p=>Math.abs(x-p[0])<15)&&Math.min(...h.map(p=>Math.abs(loc(w,p)[1])))<=w.th/2+30)
+  const reaches=x=>c.helpers.some(h=>{
+   const [a,b]=h.map(p=>loc(w,p))
+   return Math.max(Math.abs(x-a[0]),Math.abs(x-b[0]))<15&&Math.min(a[1],b[1])<=w.th/2+30&&Math.max(a[1],b[1])>=-w.th/2-30
+  })
   if(reaches(0)&&reaches(L))matches.push(c.totalMm)
  }
  if(unique(matches).length>1||matches.some(v=>Math.abs(v-L)>Math.max(15,L*.02)))w.errors.push('Motstridiga måttkedjor')
@@ -280,6 +297,17 @@ function identify(ctx){
    if(x>0&&x<len(w)&&Math.abs(y)<=w.th/2+200&&!w.openings.some(h=>norm(sub(h.p,o.p))<350))w.notes.push('Öppning att kontrollera')
   }
  }
+ // One physical opening may only belong to one wall, even in parallel corridors.
+ const used=new Map()
+ for(const w of sorted)for(const h of w.openings){
+  if(!h.label)continue
+  const other=used.get(h.label)
+  if(other&&other!==w){
+   other.errors.push('Öppning har flera möjliga väggar')
+   w.errors.push('Öppning har flera möjliga väggar')
+  }
+  used.set(h.label,w)
+ }
  join(sorted)
  for(const w of sorted){
   if(w.notes.some(n=>n.includes('Öppning')))w.incomplete=true
@@ -291,7 +319,8 @@ function identify(ctx){
  }
  return sorted
 }
-function totals(walls,recipes,quantityFn){
+function totals(walls,recipes,quantityFn,draft){
+ const layersByName=new Map()
  const types=new Map(),materials=new Map(),seen=new Set(),omitted=[]
  for(const w of walls){
   if(seen.has(w.id)||w.state==='conflict'||w.q.net==null)continue
@@ -301,10 +330,19 @@ function totals(walls,recipes,quantityFn){
   for(const k of ['length','gross','doors','windows','net'])t[k]+=w.q[k]
   types.set(key,t)
   const norm=s=>s.toLowerCase().replace(/(\d)\s*[x×]\s*(?=\d)/g,'$1×').replace(/\s+/g,' ').trim()
+  for(const l of w.layers){
+   if(!(l.length>0))continue
+   const k=norm(l.name)
+   const sum=layersByName.get(k)||{name:l.name,length:0,gross:0,net:0}
+   const area=l.length*w.q.height/1000
+   if(area<w.q.windows+w.q.doors){omitted.push(w.id+' '+l.name);continue}
+   sum.length+=l.length/1000;sum.gross+=area;sum.net+=area-w.q.windows-w.q.doors
+   layersByName.set(k,sum)
+  }
   for(const r of recipes.filter(r=>w.type&&r.type===w.type)){
-   const layers=w.layers.filter(l=>norm(l.name)===norm(r.material))
+   const layers=w.layers.filter(l=>norm(l.name)===norm(r.material)||draft?.(w.type,[l.name]).some(d=>norm(d.material)===norm(r.material)))
    const length=layers.length===1&&layers[0].length>0?layers[0].length/1000:null
-   if(!length&&(w.joints.length||w.layers.length)){omitted.push(w.id+' '+r.material);continue}
+   if(!(Number(r.factor)>0)||!length&&(w.joints.length||w.layers.length)){omitted.push(w.id+' '+r.material);continue}
    const value=quantityFn(r,{...w.q,length:length||w.q.length})
    if(!Number.isFinite(value)||value<0){omitted.push(w.id+' '+r.material);continue}
    const k=norm(r.material)+'|'+r.unit
@@ -312,7 +350,7 @@ function totals(walls,recipes,quantityFn){
    a.base+=value;a.total+=value*(1+Number(r.spill||0)/100);materials.set(k,a)
   }
  }
- return {types:[...types.values()],materials:[...materials.values()],omitted}
+ return {layers:[...layersByName.values()],types:[...types.values()],materials:[...materials.values()],omitted}
 }
 return {identify,totals,quantity,proximity,loc,at}
 })()

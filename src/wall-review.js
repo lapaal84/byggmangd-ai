@@ -65,7 +65,7 @@ window.WallReview=(()=>{
   const root=$('wcTotals');root.replaceChildren()
   function line(text){const p=document.createElement('p');p.textContent=text;root.append(p)}
   const usable=active.walls.filter(w=>w.q.net!=null&&w.state!=='conflict'&&w.state!=='uncertain')
-  const result=WallModel.totals(usable,state.recipes,recipeQuantity)
+  const result=WallModel.totals(usable,state.recipes,recipeQuantity,recipeDraft)
   line('Verifierade och sannolika förslag i vyn. '+usable.length+' av '+active.walls.length+' ingår. Höjd '+fmt(active.height)+' mm från inställning.')
   for(const group of ['Yttervägg','Innervägg','Oklassad']){
    const set=usable.filter(w=>w.group===group)
@@ -75,6 +75,10 @@ window.WallReview=(()=>{
    line(group+' · '+area({q}))
   }
   for(const q of result.types)line(q.type+' × '+q.count+' · '+area({q}))
+  line('Uppmätta skikt · längd, brutto och netto vid genomgående öppningar')
+  for(const l of result.layers)line(l.name+' · '+fmt(l.length)+' m · '+fmt(l.gross)+' / '+fmt(l.net)+' m²')
+  const missing=usable.filter(w=>!w.layers.length||w.layers.some(l=>!l.length))
+  if(missing.length)line(missing.length+' väggar saknar helt eller delvis mätbara skikt.')
   line('Material från projektets recept, före och efter spill')
   if(!result.materials.length)line('Inga beräkningsbara recept.')
   for(const a of result.materials)line(a.name+' · '+fmt(a.base)+' → '+fmt(a.total)+' '+a.unit)
@@ -131,12 +135,21 @@ window.WallReview=(()=>{
    axes:view.axes.map(a=>({...a,line:a.line.map(to)})),blocked:w=>Metrics.blocked(view,[from(w.a),from(w.b)])}
   const walls=WallModel.identify(ctx)
   active={walls,height,unit,m,view,sheet,token:reviewToken,count:seeds.length,typed:seeds.filter(s=>s.type).length,discarded:seeds.filter(s=>s.risk).length}
-  $('wcFilter').value='all';$('wcCompare').disabled=false
+  $('wcFilter').value='all';$('wcCompare').disabled=false;$('wcCompare').textContent='Kontrollera mot andra ritningar'
   const heights=facadeSources(sheets,sheet).filter(r=>r.section&&r.dims.includes(Math.round(height)))
   $('wcCompareStatus').textContent=heights.length?'Sektionsblad med samma höjdtal (ej bekräftad våningskoppling) · '+heights.map(r=>r.s.name).join(', '):'Ingen bekräftad sektionshöjd.'
   panel.hidden=false;panel.open=true
   describe();reviewDraw()
  }
+ // A changed reference or calibration must not leave stale totals on screen.
+ for(const id of ['rvAutoList','wallStrokeFilter','wallPatternFilter','reviewScale','fineOK']){
+  $(id).addEventListener(id==='fineOK'?'click':'change',()=>{
+   if(active&&(id!=='fineOK'||active.m!==reviewMeters())){reset();reviewDraw()}
+  })
+ }
+ $('rvAutoList').addEventListener('click',e=>{
+  if(active&&e.target.matches('button')&&/Avvisa|Frigör/.test(e.target.textContent)){reset();reviewDraw()}
+ })
  function draw(){
   if(!show())return
   const {walls,unit,focus}=active,ctx=ro.getContext('2d')
@@ -146,7 +159,7 @@ window.WallReview=(()=>{
    ctx.moveTo(a[0]/unit,a[1]/unit);ctx.lineTo(b[0]/unit,b[1]/unit);ctx.stroke()
   }
   for(const w of walls.filter(filtered)){
-   stroke(w.a,w.b,Math.max(3/reviewZoom,w.th/unit),colors[w.state],focus===w?.9:focus?.19:.51)
+   stroke(w.a,w.b,Math.max(3/reviewZoom,w.th/unit),colors[w.state],focus===w ? .9 : focus ? .19 : .51)
    for(const o of w.openings)stroke(o.a,o.b,Math.max(2/reviewZoom,w.th/unit*.5),o.kind==='Dörr'?'#ffbf00':'#23e5ff',.95)
   }
   ctx.restore()
@@ -164,10 +177,10 @@ window.WallReview=(()=>{
  async function compare(){
   const a=active;if(!a)return
   $('wcCompare').disabled=true
-  const report=$('wcCompareStatus')
+  const report=$('wcCompareStatus'),prior=report.textContent
   const entries=facadeSources(sheets,a.sheet)
   const others=sheets.filter(s=>s!==a.sheet&&(/^K-/i.test(s.name.split('/').pop())||entries.some(e=>e.s===s)))
-  const matches=new Map(a.walls.map(w=>[w,[]]))
+  const matches=new Map(a.walls.map(w=>[w,{facades:[],structure:[]}]))
   let read=0,failed=0
   for(const sh of others){
    if(a!==active)return
@@ -185,7 +198,7 @@ window.WallReview=(()=>{
       if(w.group!=='Yttervägg')continue
       const pattern=w.openings.filter(o=>o.exact).map(o=>({x:WallModel.loc(w,o.p)[0]/1000,w:o.width/1000,h:o.height/1000,bottom:o.kind==='Dörr'?0:null}))
       if(pattern.length<2)continue
-      for(const hit of facadePatternMatches(pattern,rects))matches.get(w).push(source+' · öppningsmönster '+(hit.sign<0?'speglat':'direkt'))
+      for(const hit of facadePatternMatches(pattern,rects))matches.get(w).facades.push(source+' · öppningsmönster '+(hit.sign<0?'speglat':'direkt'))
      }
     }
     if(/^K-/i.test(sh.name.split('/').pop())&&sourceKind(sh.name,sh.kind)==='Plan'){
@@ -199,7 +212,7 @@ window.WallReview=(()=>{
        if(Metrics.blocked(v2,[p,q]))continue
        const tol=18/v2.mm
        if(index([p[0]-tol,p[1]-tol,p[0]+tol,p[1]+tol]).some(l=>l.every(x=>Math.min(...[p,q].map(y=>Math.hypot(x[0]-y[0],x[1]-y[1])))<tol)&&Math.hypot(l[0][0]-l[1][0],l[0][1]-l[1][1])>2*tol))
-        matches.get(w).push(source+' · ändpunkter på registrerad K-linje, restfel '+fmt(fit.error)+' mm')
+        matches.get(w).structure.push(source+' · ändpunkter på registrerad K-linje, restfel '+fmt(fit.error)+' mm')
       }
      }
     }
@@ -209,12 +222,16 @@ window.WallReview=(()=>{
   if(a!==active)return
   let linked=0
   for(const [w,hits] of matches){
-   w.links=hits.length===1?['Kompletterande kandidat · '+hits[0]]:hits.length?['Flera träffar, osäker koppling · '+hits.length]:[]
-   if(hits.length===1)linked++
+   w.links=[]
+   for(const [kind,rows] of [['Fasad',hits.facades],['K-plan',hits.structure]]){
+    if(rows.length===1)w.links.push('Kompletterande kandidat · '+rows[0])
+    if(rows.length>1)w.links.push(kind+' · flera träffar, osäker koppling · '+rows.length)
+   }
+   if(hits.facades.length===1||hits.structure.length===1)linked++
   }
-  report.textContent=read+' blad · '+linked+' väggar med en träff · '+failed+' olästa blad. Kontrollera våningsplan och orientering. Inga mängder ändrade.'
+  report.textContent=prior+' '+read+' blad · '+linked+' väggar med en träff · '+failed+' olästa blad. Kontrollera våningsplan och orientering. Inga mängder ändrade.'
   if(a.focus)select(a.focus)
-  $('wcCompare').disabled=false
+  $('wcCompare').textContent='Kontroll genomförd'
  }
  $('wcCompare').onclick=compare
  return {show,run,reset,draw,get current(){return active}}
