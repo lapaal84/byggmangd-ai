@@ -77,3 +77,35 @@ test('Varken grafik eller felaktiga kopplingar kan verifieras av skala ensam',()
  assert.equal(w.stats.ok,0)
  assert.equal(w.wallSupport.length,0)
 })
+test('Tusentalsmellanrum behålls när ingen delkedja finns',()=>{
+ const width=11660*mm
+ const lines=[[[10,100],[10+width,100]],[[10,90],[10,110]],[[10+width,90],[10+width,110]]]
+ const text=[{s:'11 660',p:[10+width/2,95],width:25,u:[1,0]}]
+ const w=M.analyze(lines,[],text,viewport).views[0]
+ assert.deepEqual(w.dims.map(d=>d.value),[11660])
+ assert.ok(!w.verified)
+})
+test('Två sammanfogade kortmått utan totalmått ger inget verifierat stöd',()=>{
+ const lines=[[[10,100],[10+265*mm,100]],...[0,95,265].map(v=>[[10+v*mm,90],[10+v*mm,110]])]
+ const text=[{s:'1:50',p:[10,20],u:[1,0]},{s:'95 170',p:[17,95],width:13,u:[1,0]}]
+ const w=M.analyze(lines,[],text,viewport).views[0]
+ assert.deepEqual(w.dims.map(d=>d.value),[95,170])
+ assert.equal(w.stats.ok,0)
+ assert.equal(w.wallSupport.length,0)
+})
+test('Ändpunkter valda enbart efter skalan ger ingen exakt längd',()=>{
+ const lines=[],text=[{s:'1:50',p:[10,20],u:[1,0]}]
+ function dim(x,y,width){
+  lines.push([[x,y],[x+width,y]],[[x,y-8],[x,y+8]],[[x+width,y-8],[x+width,y+8]])
+ }
+ for(let i=0;i<4;i++){
+  const x=10+i*20,y=90+100*i
+  dim(x,y,100)
+  text.push({s:'1764',p:[x+50,y-5],u:[1,0]})
+ }
+ dim(40,84,40)
+ const w=M.analyze(lines,[],text,viewport).views[0],d=w.dims[0]
+ assert.ok(w.verified&&d.alternate)
+ assert.equal(d.status,'likely')
+ assert.equal(M.measure(w,[d.a,d.b],w.mm/1000).exact,false)
+})
