@@ -1,4 +1,4 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ByggMängd AI</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#153341"><meta name="apple-mobile-web-app-capable" content="yes"><style>*{box-sizing:border-box}body{margin:0;background:#eef2f5;color:#18313e;font:16px system-ui}header{background:#153341;color:white;padding:24px}header h1{margin:0}main{max-width:1100px;margin:auto;padding:16px}section{background:white;border-radius:14px;padding:18px;margin:12px 0}nav{display:flex;gap:8px;flex-wrap:wrap}button,input,select{font:inherit;padding:12px;border:1px solid #c5d0d5;border-radius:8px}button{background:#153341;color:white;cursor:pointer}button.active{background:#b36b16}input,select{width:100%;background:white}label{display:block;font-size:13px;color:#526773}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:10px;border-bottom:1px solid #dce4e8}th{background:#edf3f5}small{color:#526773}.stats{display:flex;gap:16px;flex-wrap:wrap}.stats div{flex:1;background:#edf3f5;padding:16px;border-radius:10px;min-width:120px}.stats b{display:block;font-size:26px}h2{margin-top:0} .danger{background:#8c3838} [hidden]{display:none!important}.wallListFull{position:fixed!important;inset:64px 8px 8px!important;height:auto!important;max-height:none!important;background:#eef2f5;z-index:110;padding:12px;resize:none!important}.wallListExit{position:fixed;top:8px;right:12px;z-index:111}</style><header><h1>ByggMängd AI <small style="color:#c5d7df">0.5.14.1</small></h1>Från grund till nock · Lokal prototyp</header><main><nav id="nav"></nav><section id="Projekt"><h2>Projekt</h2><label>Projektnamn<input id="project" value="Nytt projekt"></label><p>Importera PDF eller ZIP. Ritningarna analyseras lokalt i webbläsaren. Internet krävs för att ladda kodbiblioteken.</p><input type="file" id="files" multiple accept=".pdf,.zip,application/pdf,application/zip,application/x-zip-compressed"><div id="filelist"></div><p><button id="clearDrawings" class="danger">Rensa alla ritningar</button></p><small>Behåller registrerade mängder och materialregler.</small><p><button onclick="demo()">Ladda exempelprojekt</button> <button class="danger" onclick="resetAll()">Töm projekt</button></p><small>Exempelvärden är inte verkliga mängder. Projektdata sparas lokalt om webbläsaren tillåter det.</small></section><section id="Ritningar" hidden><h2>Ritningsanalys</h2><p id="progress" role="status">Kontrollerar lokalt PDF-arkiv…</p>
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ByggMängd AI</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#153341"><meta name="apple-mobile-web-app-capable" content="yes"><style>*{box-sizing:border-box}body{margin:0;background:#eef2f5;color:#18313e;font:16px system-ui}header{background:#153341;color:white;padding:24px}header h1{margin:0}main{max-width:1100px;margin:auto;padding:16px}section{background:white;border-radius:14px;padding:18px;margin:12px 0}nav{display:flex;gap:8px;flex-wrap:wrap}button,input,select{font:inherit;padding:12px;border:1px solid #c5d0d5;border-radius:8px}button{background:#153341;color:white;cursor:pointer}button.active{background:#b36b16}input,select{width:100%;background:white}label{display:block;font-size:13px;color:#526773}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:10px;border-bottom:1px solid #dce4e8}th{background:#edf3f5}small{color:#526773}.stats{display:flex;gap:16px;flex-wrap:wrap}.stats div{flex:1;background:#edf3f5;padding:16px;border-radius:10px;min-width:120px}.stats b{display:block;font-size:26px}h2{margin-top:0} .danger{background:#8c3838} [hidden]{display:none!important}.wallListFull{position:fixed!important;inset:64px 8px 8px!important;height:auto!important;max-height:none!important;background:#eef2f5;z-index:110;padding:12px;resize:none!important}.wallListExit{position:fixed;top:8px;right:12px;z-index:111}</style><header><h1>ByggMängd AI <small style="color:#c5d7df">0.5.14.2</small></h1>Från grund till nock · Lokal prototyp</header><main><nav id="nav"></nav><section id="Projekt"><h2>Projekt</h2><label>Projektnamn<input id="project" value="Nytt projekt"></label><p>Importera PDF eller ZIP. Ritningarna analyseras lokalt i webbläsaren. Internet krävs för att ladda kodbiblioteken.</p><input type="file" id="files" multiple accept=".pdf,.zip,application/pdf,application/zip,application/x-zip-compressed"><div id="filelist"></div><p><button id="clearDrawings" class="danger">Rensa alla ritningar</button></p><small>Behåller registrerade mängder och materialregler.</small><p><button onclick="demo()">Ladda exempelprojekt</button> <button class="danger" onclick="resetAll()">Töm projekt</button></p><small>Exempelvärden är inte verkliga mängder. Projektdata sparas lokalt om webbläsaren tillåter det.</small></section><section id="Ritningar" hidden><h2>Ritningsanalys</h2><p id="progress" role="status">Kontrollerar lokalt PDF-arkiv…</p>
 <button id="retryArchive" disabled>Läs arkivet igen</button>
 <button id="showArchive" hidden>Visa arkivfiler</button>
 <div id="archiveLinks"></div><p>Tryck på en ritning i listan för att granska den.</p><div class="scroll" id="analysislist"></div><div class="fields"><label>Ritning och sida<select id="sheet"></select></label><label>Skala 1:<input id="scale" type="number" min="1" step="any" placeholder="Kontrollera skala"></label><label>Väggtyp<input id="measuretype" placeholder="YV01"></label><label>Plan<input id="measurefloor" value="10"></label><label>Vägghöjd (mm)<input id="measureheight" type="number" min="100" step="any" placeholder="2715"></label><label>Fönsteravdrag m²<input id="measurewin" type="number" min="0" value="0" step="any"></label><label>Dörravdrag m²<input id="measuredoor" type="number" min="0" value="0" step="any"></label><label>Känt referensmått (m)<input id="reference" type="number" min="0" step="any"></label></div><p><button id="showpage">Visa ritning</button> <button id="calibrate">Kalibrera två punkter</button> <button id="measure">Mät vägg mellan två punkter</button> <button id="suggest">Föreslå väggar från littera</button></p><p id="measurestatus">Välj ritning och kontrollera skalan.</p><div style="overflow:auto;max-height:70vh;background:#ddd"><canvas id="drawing" style="display:block;touch-action:pan-x pan-y"></canvas></div><h3>Automatisk väggsökning (experimentell)</h3><p>Hittar parallella vektorlinjer med väggliknande avstånd. Kontrollera skala, byggnad, plan och höjd innan sökning. Endast godkända förslag räknas. Öppningar måste kontrolleras separat.</p><div class="fields"><label>Byggnad<input id="autobuilding" placeholder="A"></label><label>Minsta väggtjocklek mm<input id="minthick" type="number" value="70"></label><label>Största väggtjocklek mm<input id="maxthick" type="number" value="500"></label></div><button id="autowalls">Sök vägglinjer på visad sida</button><p id="autostatus"></p><div id="autolist"></div><h3>Automatiska förslag (ej mängder)</h3><div class="scroll" id="suggestions"></div><small>Förslag är textträffar, inte verifierade väggar. Tryck på ett förslag för att välja littera och mät sedan väggens ändpunkter. Överlappande ritningar måste kontrolleras manuellt.</small></section><section id="Väggar" hidden><h2>Registrera vägg</h2><form id="wallform"><div class="fields"><label>Vägg-ID<input name="id" required placeholder="V001"></label><label>Väggtyp<input name="type" required placeholder="YV01"></label><label>Byggnad<input name="building" value="A"></label><label>Plan<input name="floor" value="10"></label><label>Längd (m)<input name="length" type="number" min="0.01" step="any" required></label><label>Höjd (m)<input name="height" type="number" min="0.01" step="any" required></label><label>Fönsteravdrag m²<input name="windows" type="number" min="0" step="any" value="0" required></label><label>Dörravdrag m²<input name="doors" type="number" min="0" step="any" value="0" required></label><label>Ritning<input name="source"></label><label>Mätmetod<select name="method"><option>Angivet mått</option><option>Skalenlig</option><option>Uppskattad</option></select></label></div><button>Spara vägg</button></form><h2 style="margin-top:24px">Väggregister</h2><div class="scroll" id="walllist"></div></section><section id="Summering" hidden><h2>Summering per väggtyp</h2><div class="fields"><label>Byggnad<select id="buildingFilter"></select></label><label>Plan<select id="floorFilter"></select></label></div><div class="stats" id="stats"></div><div class="scroll" id="summary"></div><h2 style="margin-top:24px">Material per väggtyp</h2><form id="recipeform"><div class="fields"><label>Väggtyp<input name="type" required></label><label>Material och dimension<input name="material" required placeholder="Gips 12,5 mm"></label><label>Åtgång per m²<input name="factor" type="number" min="0" step="any" required value="2"></label><label>Enhet<select name="unit"><option>m²</option><option>lm</option><option>m³</option><option>st</option></select></label><label>Underlag<select name="basis"><option>Netto</option><option>Brutto</option></select></label></div><button>Lägg till materialregel</button></form><div class="scroll" id="recipes"></div><h3>Sammanlagda material</h3><div class="scroll" id="materials"></div></section><section id="Tak" hidden><h2>Tak och takstolar</h2><form id="roofform"><div class="fields"><label>Takdel<input name="name" required></label><label>Planarea m²<input name="area" type="number" min="0.01" step="any" required></label><label>Lutning °<input name="angle" type="number" min="0" max="89" step="any" required></label><label>Ritning<input name="source"></label></div><button>Lägg till takdel</button></form><div class="scroll" id="roofs"></div><form id="trussform"><div class="fields"><label>Takstolstyp<input name="type" required></label><label>Antal<input name="count" type="number" min="1" step="1" required></label><label>Ritning<input name="source"></label></div><button>Lägg till takstolar</button></form><div class="scroll" id="trusses"></div></section><section id="Övrigt" hidden><h2>Övriga byggdelar</h2><form id="otherform"><div class="fields"><label>Byggdel<input name="category" required placeholder="Grund, golv, bjälklag"></label><label>Material / dimension<input name="material" required></label><label>Mängd<input name="qty" type="number" min="0" step="any" required></label><label>Enhet<select name="unit"><option>m²</option><option>m³</option><option>lm</option><option>st</option><option>kg</option></select></label><label>Ritning<input name="source"></label><label>Mätmetod<select name="method"><option>Angivet mått</option><option>Skalenlig</option><option>Uppskattad</option></select></label></div><button>Lägg till</button></form><div class="scroll" id="others"></div></section><section id="Export" hidden><h2>Exportera projekt</h2><p>CSV öppnas i Excel eller Numbers. JSON är en säkerhetskopia av projektdata.</p><button onclick="csv()">Exportera mängder (CSV)</button> <button onclick="download('projekt.json',JSON.stringify(state),'application/json')">Spara projekt (JSON)</button><p><label>Återställ projekt från JSON<input type="file" accept=".json" onchange="restore(this)"></label></p></section><p id="status" role="status"></p></main><div id="review" hidden style="position:fixed;inset:0;z-index:100;background:#eef2f5;padding:12px;overflow:auto"><div style="display:flex;flex-wrap:wrap;gap:6px"><button id="reviewClose">Stäng</button><button id="reviewPrev">‹ Föregående</button><button id="reviewNext">Nästa ›</button><button id="reviewMinus">−</button><button id="reviewPlus">+</button><button id="reviewFit">Anpassa</button></div><h3 id="reviewTitle" style="overflow-wrap:anywhere"></h3><div class="fields"><label>Sök text eller mått<input id="reviewQuery" placeholder="Exempel: 2700"></label><label>Textfilter<select id="reviewKind"><option value="dim">Möjliga mått</option><option value="height">Höjdord</option><option value="wall">Vägglittera</option><option value="all">Alla tal</option></select></label><label>Verifierad skala 1:<input id="reviewScale" type="number" min="1" step="any"></label><label>Känt referensmått (mm)<input id="reviewRef" type="number" min="0" step="any"></label></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="rv_pan">Panorera</button><button id="rv_calibrate">Kalibrera</button><button id="rv_distance">Mät längd</button><button id="rv_area">Mät yta</button><button id="reviewCalc">Beräkna</button></div><details open><summary><b>Automatisk väggsökning</b></summary><div class="fields"><label>Byggnad<input id="rvBuilding"></label><label>Våningsplan<input id="rvFloor"></label><label>Vägghöjd (mm)<input id="rvHeight" type="number" min="100" step="any" placeholder="2715"></label><label>Minsta tjocklek (mm)<input id="rvMin" type="number" value="70"></label><label>Största tjocklek (mm)<input id="rvMax" type="number" value="500"></label></div><button id="rvAuto">Sök vägglinjer på denna ritning</button><p id="rvAutoStatus"></p><details><summary>Väggtypsregister från PDF</summary><div id="rvTypeRegister"></div></details><datalist id="rvTypeOptions"></datalist><div id="rvAutoList" style="height:45vh;overflow:auto;resize:vertical"></div></details><p id="reviewResult" role="status"></p><div id="reviewScroll" style="height:55vh;overflow:auto;background:#ccd5da;touch-action:pan-x pan-y"><div id="reviewStage" style="position:relative"><canvas id="reviewCanvas" style="display:block"></canvas><canvas id="reviewOverlay" style="position:absolute;inset:0"></canvas></div></div><p id="reviewCount"></p><div id="reviewHits" style="display:flex;flex-wrap:wrap;gap:6px;max-height:24vh;overflow:auto"></div><small>Textbaserade träffar, inte OCR. Kontrollera mått och skala mot originalet.</small></div><script src="./vendor/jszip.min.js"></script>
@@ -33,8 +33,11 @@ function continuationHints(cs,m,getDef){
 
 function extract(items){const text=items.map(x=>x.str).join(' ');const scales=[...new Set([...text.matchAll(/\b1\s*:\s*(\d{1,4})\b/g)].map(m=>+m[1]).filter(x=>x>=1&&x<=1000))];const types=[...new Set([...text.matchAll(/\b(?:YV|IVB|IV|V)\s*\d{1,3}\b/gi)].map(m=>m[0].replace(/\s/g,'').toUpperCase()))];const heights=[...new Set([...text.matchAll(/(?:rumshöjd|takhöjd|ÖFG|UK\s*undertak)\s*[:=]?\s*(\d{4})\b/gi)].map(m=>m[1]))];const kind=/HANDLINGSFÖRTECKNING/i.test(text)&&! /\b(?:PLAN|SEKTION|FASAD)[ ,]/i.test(text)?'Kontrollera typ': /\b(?:VINDSPLAN|PLANRITNING|ENTRÉPLAN|PLAN\s+\d|PLAN,)/i.test(text)?'Plan':/\bSEKTION/i.test(text)?'Sektion':/\bFASAD/i.test(text)?'Fasad':'Övrig / okänd';return {scales,types,heights,text,kind,definitions:/VÄGGTYPER/i.test(text)?readWallDefinitions(items):{}};}
 function sheetUI(){let old=current;sheets.sort((a,b)=>drawingCompare(a.name,b.name)||a.page-b.page);table('analysislist',['Ritning','Sida','Typförslag','Skalträffar','Vägglittera','Höjdträffar'],sheets.map(r=>[r.name,r.page,r.kind,r.scales.join(', ')||'Saknas',r.types.join(', '),r.heights.join(', ')]));$('sheet').replaceChildren(...sheets.map((r,i)=>new Option(r.name+' / '+r.page,i)));if(old&&sheets.includes(old))$('sheet').value=String(sheets.indexOf(old));$('analysislist').querySelectorAll('tbody tr').forEach((row,i)=>{const target=sheets[i];row.style.cursor='pointer';row.onclick=()=>{const index=sheets.findIndex(s=>s.key===target.key&&s.page===target.page);if(index>=0)openReview(index);else alert('Ritningen finns inte längre i listan.');};});}
+async function pdfHash(bytes){
+  return window.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join(''):null;
+}
 async function addPDF(name,bytes,archiveKey=null,project=state,link=false){
-  const hash=window.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join(''):null;
+  const hash=await pdfHash(bytes);
   if(archiveKey && hash && /^[0-9a-f]{64}$/.test(archiveKey) && archiveKey!==hash)
     throw Error('PDF-innehållet stämmer inte med arkivnyckeln');
   const key=archiveKey||hash||name+'|'+bytes.byteLength;
@@ -54,9 +57,10 @@ async function addPDF(name,bytes,archiveKey=null,project=state,link=false){
     }
     if(state!==project || (archiveKey && !link && !project.files.some(f=>f.hash===key)))throw Error('Projektet har ändrats');
   }catch(error){await doc.destroy();throw error;}
+  if(link)return {file:{name,size:byteSize,hash:key},doc,pages};
   docs.set(key,doc);
   for(const page of pages)sheets.push(page);
-  if((!archiveKey||link)&&!state.files.some(f=>f.hash===key))state.files.push({name,size:byteSize,hash:key});
+  if(!archiveKey&&!state.files.some(f=>f.hash===key))state.files.push({name,size:byteSize,hash:key});
   return key;
 }
 $('files').onchange=async e=>{if(busy)return;if(!window.JSZip||!window.pdfjsLib){alert('Kodbiblioteken kunde inte laddas. Kontrollera lokala biblioteksfiler.');return}busy=true;$('files').disabled=true;$('clearDrawings').disabled=true;let errors=[];try{for(const f of e.target.files){$('progress').textContent='Analyserar '+f.name;$('status').textContent='Analyserar '+f.name;try{if(/\.zip$/i.test(f.name)){let z=await JSZip.loadAsync(await f.arrayBuffer());for(const entry of Object.values(z.files)){if(entry.dir||! /\.pdf$/i.test(entry.name)||entry.name.startsWith('__MACOSX/'))continue;try{await addPDF(entry.name,await entry.async('uint8array'))}catch(err){errors.push(entry.name+': '+err.message)}}}else await addPDF(f.name,new Uint8Array(await f.arrayBuffer()))}catch(err){errors.push(f.name+': '+err.message)}}}finally{busy=false;$('files').disabled=false;$('clearDrawings').disabled=false;e.target.value='';save();sheetUI();$('progress').textContent=sheets.length+' sidor analyserade. '+(errors.length?'Fel: '+errors.join('; '):'Inga rapporterade läsfel.');$('status').textContent=$('progress').textContent;}};
@@ -446,14 +450,21 @@ let archiveErrors=[];
 const originalAddPDF=addPDF;
 addPDF=async function(name,bytes){
   // PDF.js can transfer the input buffer to its worker.
+  if(projectReadError)throw Error('Projektet kunde inte läsas');
+  const project=state;
+  if(!project.archiveId){
+    const archiveId=newArchiveId();
+    localStorage.setItem('bygg04',JSON.stringify({...project,archiveId}));
+    project.archiveId=archiveId;
+  }
   const data=new Uint8Array(bytes);
   const key=await originalAddPDF(name,bytes);
   const file=state.files.find(f=>f.hash===key);
   if(!file){archiveErrors.push(name+': filnyckel saknas');return;}
   try{
-    await archiveOp('readwrite',o=>o.put({key,name:file.name,data}));
+    await archiveOp('readwrite',o=>o.put({key,name:file.name,data,projectId:project.archiveId}));
     // A PWA can be suspended between two files in a large ZIP.
-    if(!projectReadError){
+    if(!projectReadError&&state===project){
       try{localStorage.setItem('bygg04',JSON.stringify(state));}
       catch(e){$('status').textContent='Projektlistan kunde inte sparas. PDF finns i arkivet.';}
     }
@@ -516,38 +527,129 @@ async function restoreArchive(){
   }
 }
 $('retryArchive').onclick=restoreArchive;
+// Filename evidence can flag a revision, never decide which revision is current.
+function drawingIdentity(name){
+  const stem=String(name).normalize('NFC').split(/[\\/]/).pop().toUpperCase()
+    .replace(/\.PDF$/,'').replace(/\s*\(\d+\)$/,'')
+    .replace(/[\s_.-]+(?:REV(?:ISION)?|ÄNDRING)[\s_.-]*[A-Z0-9]+$/,'');
+  const number=stem.match(/^[A-ZÅÄÖ]+(?:[\s_.-]+\d+){2,}/);
+  return (number?.[0]||stem).replace(/[\s_.-]+/g,'');
+}
+function newArchiveId(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function inspectLinks(project){
+  const counts=new Map(), rows=[], hashes=new Set(project.files.map(f=>f.hash));
+  function count(name){
+    const id=drawingIdentity(name);
+    counts.set(id,(counts.get(id)||0)+1);
+    return id;
+  }
+  for(const file of project.files)count(file.name);
+  for(const key of unlinked(await archiveRead(o=>o.getAllKeys()))){
+    if(project!==state)throw Error('Projektet har ändrats');
+    const entry=await archiveRead(o=>o.get(key));
+    if(!entry)continue;
+    const {name,projectId}=entry;
+    let reason='';
+    if(projectId && projectId!==project.archiveId)reason='Annat projekt-ID';
+    else if(!name||!/^[a-f0-9]{64}$/.test(key)||!window.crypto?.subtle)reason='Kan inte verifiera filidentiteten';
+    else if(hashes.has(key)||docs.has(key))reason='Redan öppnad';
+    else{
+      try{
+        const data=await archivedBytes(entry);
+        const digest=await pdfHash(data);
+        if(digest!==key)reason='Kontrollsumman stämmer inte';
+        else if(hashes.has(digest))reason='Dublett';
+        else hashes.add(digest);
+      }catch(e){reason='Kan inte läsa PDF-data';}
+    }
+    rows.push({name,key,projectId,reason,id:reason?null:count(name)});
+  }
+  for(const row of rows){
+    if(!row.reason&&(!row.id||counts.get(row.id)>1))
+      row.reason='Möjlig revision eller dublett – kontrollera ritningsnummer';
+  }
+  return rows.sort((a,b)=>drawingCompare(a.name,b.name));
+}
+async function linkDrawings(project,chosen,snapshot){
+  if(busy||projectReadError||!chosen.length)return;
+  const unchanged=()=>project===state && snapshot===JSON.stringify(project.files);
+  if(!unchanged())return archiveStatus('Projektlistan har ändrats. Välj Visa arkivfiler igen.');
+  const question='Koppla '+chosen.length+' PDF-filer till '+project.project+'? Bekräfta att alla valda filer hör till projektet och är rätt revision. Befintliga filer behålls.';
+  if(!confirm(question))return;
+  archiveBusy(true);
+  const staged=[];
+  try{
+    const before=localStorage.getItem('bygg04');
+    if(before){
+      const saved=JSON.parse(before);
+      const identity=files=>JSON.stringify(files.map(f=>f.hash).sort());
+      if(saved.archiveId!==project.archiveId||identity(saved.files)!==identity(project.files))
+        throw Error('Sparat projekt har ändrats. Öppna appen igen.');
+    }
+    const verified=await inspectLinks(project);
+    for(const [i,row] of chosen.entries()){
+      archiveStatus('Kontrollerar '+(i+1)+' av '+chosen.length+' · '+row.name);
+      if(!unchanged()||!verified.some(v=>!v.reason&&v.key===row.key&&v.name===row.name))
+        throw Error('Arkivet har ändrats. Kontrollera listan igen.');
+      const entry=await archiveRead(o=>o.get(row.key));
+      if(!entry||entry.name!==row.name||(entry.projectId&&entry.projectId!==project.archiveId))
+        throw Error('Arkivkopplingen har ändrats');
+      const bytes=await archivedBytes(entry);
+      const item=await originalAddPDF(row.name,bytes,row.key,project,true);
+      if(!item.doc)throw Error('Filen är redan öppnad');
+      staged.push(item);
+    }
+    if(!unchanged()||before!==localStorage.getItem('bygg04'))throw Error('Projektet har ändrats under kontrollen.');
+    const files=project.files.concat(staged.map(item=>item.file));
+    const archiveId=project.archiveId||newArchiveId();
+    // One durable update for the complete batch. Never rewrite archived PDF bytes.
+    localStorage.setItem('bygg04',JSON.stringify({...project,files,archiveId}));
+    Object.assign(project,{files,archiveId});
+    for(const item of staged){
+      docs.set(item.file.hash,item.doc);
+      for(const page of item.pages)sheets.push(page);
+    }
+    staged.length=0;
+    render();
+  }catch(error){
+    for(const item of staged)await item.doc.destroy().catch(()=>{});
+    archiveStatus('Återkopplingen avbröts. '+error.message);
+    return;
+  }finally{archiveBusy(false);}
+  await restoreArchive();
+}
 $('showArchive').onclick=async()=>{
   if(busy||projectReadError)return;
-  const list=$('archiveLinks'), project=state;
+  const list=$('archiveLinks'), project=state, snapshot=JSON.stringify(state.files);
   list.replaceChildren();
   archiveBusy(true);
   try{
-    const keys=unlinked(await archiveRead(o=>o.getAllKeys()));
-    for(const key of keys){
-      const entry=await archiveRead(o=>o.get(key));
-      if(!entry||state!==project)continue;
-      const name=entry.name;
-      const button=document.createElement('button');
-      button.textContent='Koppla '+name+' · '+String(key).slice(0,10);
-      button.onclick=async()=>{
-        if(busy||project!==state||state.files.some(f=>f.hash===key))return;
-        if(!confirm('Koppla '+name+' till projektet '+state.project+'? Befintliga filer behålls.'))return;
-        archiveBusy(true);
-        try{
-          const stored=await archiveRead(o=>o.get(key));
-          if(!stored||state!==project)throw Error('Arkivet eller projektet har ändrats');
-          const bytes=await archivedBytes(stored);
-          if(state!==project)throw Error('Projektet har ändrats');
-          await originalAddPDF(name,bytes,key,project,true);
-          save();
-          sheetUI();
-          button.disabled=true;
-          $('progress').textContent=name+' öppnad. '+$('status').textContent;
-        }catch(error){archiveStatus('Kunde inte koppla ritningen – '+error.message);}
-        finally{archiveBusy(false);}
-      };
-      list.append(button);
+    const rows=await inspectLinks(project);
+    if(project!==state||snapshot!==JSON.stringify(state.files))throw Error('Projektet har ändrats');
+    const allowed=rows.filter(row=>!row.reason);
+    const info=document.createElement('p');
+    info.textContent=allowed.length+' av '+rows.length+' filer har verifierad kontrollsumma och ingen upptäckt namnkonflikt. Kontrollera projekttillhörighet och revision. Ritningshuvuden är inte verifierade.';
+    list.append(info);
+    for(const row of rows){
+      const line=document.createElement('p');
+      const label=row.name+' · '+String(row.key).slice(0,10);
+      if(row.reason)line.textContent=label+' – '+row.reason;
+      else{
+        const button=document.createElement('button');
+        button.textContent='Koppla '+label;
+        button.onclick=()=>linkDrawings(project,[row],snapshot);
+        line.append(button,row.projectId?' · Samma projekt-ID':' · Äldre fil utan projekt-ID');
+      }
+      list.append(line);
     }
+    const all=document.createElement('button');
+    all.id='linkVerified';
+    all.textContent='Återkoppla samtliga verifierade ritningar ('+allowed.length+')';
+    all.disabled=!allowed.length;
+    all.onclick=()=>linkDrawings(project,allowed,snapshot);
+    list.append(all);
   }catch(error){archiveStatus(error.message);}
   finally{archiveBusy(false);}
 };
