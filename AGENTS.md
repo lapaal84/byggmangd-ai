@@ -22,4 +22,4 @@
 20. Prioritera korrekta mängder framför antalet identifierade byggdelar.
 21. Skriv dokumentation på svenska.
 
-Påbörja inte 0.5.17 förrän användaren har godkänt stabilitet och väggrekonstruktion i 0.5.16.1 på fysisk iPad. Ingen automatisk publicering följer av dessa regler.
+Påbörja inte 0.5.17 förrän användaren har godkänt stabilitet och väggrekonstruktion i senaste korrigerade 0.5.16-versionen på fysisk iPad. Ingen automatisk publicering följer av dessa regler.

@@ -1,4 +1,5 @@
 # Överlämning 2026-12-12
+Pågående 0.5.16.2 på dev/0.5.16.2 från 255afdd. Fysisk rapport för .1 dokumenterad. Nästa steg är fristående öppningar, råkonturer, fasadförslag, diagnostik och nya tester.
 
 - **Utveckling och [test](https://byggmangd-ai-test.github.io/) 0.5.16.1.** GitHub-gren [dev/0.5.16.1](https://github.com/lapaal84/byggmangd-ai/tree/dev/0.5.16.1). Appkod 7ce4427 efter 100b8e2, extra webbläsartest ecff246, separat testpublicering [13cfdf2](https://github.com/byggmangd-ai-test/byggmangd-ai-test.github.io/commit/13cfdf20113d1814319258861eb8abcb783dadcf). [Aktuell grencommit inklusive dokumentation](https://github.com/lapaal84/byggmangd-ai/commits/dev/0.5.16.1/) kan avläsas med `git rev-parse HEAD` efter hämtning.
 - [Produktion](https://lapaal84.github.io/byggmangd-ai/) 0.5.13.5 på 3828637. Oförändrad. PR 1 öppen. Ingen sammanslagning.

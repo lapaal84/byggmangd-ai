@@ -67,3 +67,9 @@ Node 24.22.3, median av 11 mätningar per mikromätning. 720 mått och 12 160 se
 Testbygge [13cfdf2](https://github.com/byggmangd-ai-test/byggmangd-ai-test.github.io/commit/13cfdf20113d1814319258861eb8abcb783dadcf) på den separata testadressen. Samtliga 14 driftfiler och startsidan jämfördes byte för byte mot testpaketet. Ombyggnad från hämtad utvecklingsgren gav samma filer. WebKit och Chromium mot publicerad version klarade isolerings- och lagringskontroller, manifest och service worker, PDF, ZIP, CSV, kopior, 0/1/3/5 dörrar och samordning med netto 10,44 m². Belastningstiderna ovan avser lokal server.
 
 Produktionens main kvar på 3828637. Startsidan hade samma SHA-256 som Git-versionen. PR 1 fortsatt öppen och ej sammanslagen. Ingen fysisk iPad-körning av 0.5.16.1 har rapporterats.
+
+## Fysisk iPad, användarens återrapportering 0.5.16.1
+
+Versionsbyte fungerade, 80 av 80 PDF-filer och 117 sidor bevarade. Ritningslista och väggsökning fungerade. Samordning utan synlig krasch, 32 blad, noll olästa och 32 återanvända vid omkörning. Paus och felrapport ej praktiskt verifierade. Inga tider eller minnesmätningar rapporterade.
+
+Samma anonymiserade plan och kontrollinställningar som tidigare. 121 ursprungliga förslag med 35 typade och 86 okända. 92 rekonstruerade, 0 verifierade, 3 sannolika, 62 osäkra, 27 motstridiga. Två referensbryggor, noll öppningar och noll kompletterande väggträffar. Oförändrat efter samordning. I utbyggnaden med tre ytterväggar, en sidodörr, två dörrar i ändväggen och en anslutande innervägg markerades en sida delvis. Övriga två saknade komplett utbredning. Exakta längder okända. Lila markeringar kvarstod när måttkällor doldes. Stabiliteten förbättrad men rekonstruktion och mängder ej godkända.
