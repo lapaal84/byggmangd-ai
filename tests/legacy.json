@@ -1,0 +1,7 @@
+{
+  "project": "Äldre test",
+  "files": [],
+  "walls": [{"id":"M1","building":"A","floor":"1","type":"YV01","length":"5","height":"2.5","windows":"0.5","doors":"2","source":"Plan","method":"Manuell"}],
+  "recipes": [{"type":"YV01","material":"Gips","unit":"m²","basis":"Netto","factor":1,"spill":10}],
+  "roofs": [], "trusses": [], "others": []
+}
