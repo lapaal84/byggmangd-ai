@@ -36,10 +36,19 @@ def run(pw,engine,url,count):
     p.locator('#files').set_input_files(files)
     p.wait_for_function(f'!busy && sheets.length==={count+37}')
     p.evaluate("state.walls=[{id:'W',type:'IV',length:3,height:2}];save()")
-    print(engine,count,'import',round(time.monotonic()-t,2))
+    print(engine,count,'import',round(time.monotonic()-t,2),'workers',len(p.workers))
+    assert len(p.workers)<=4
     review()
     p.evaluate("$('wcCompare').click()")
     p.wait_for_function("$('wcProgress').value>=2")
+    p.evaluate("$('wcPause').click()")
+    p.wait_for_function("$('wcCompareStatus').textContent.includes('Pausad')")
+    assert '%' in p.inner_text('#wcCompareStatus')
+    paused=p.evaluate("$('wcProgress').value")
+    p.wait_for_timeout(250)
+    assert p.evaluate("$('wcProgress').value")==paused
+    p.evaluate("$('wcPause').click()")
+    p.wait_for_function(f"$('wcProgress').value>{paused}")
     p.evaluate("$('wcStop').click()")
     p.wait_for_function("!$('wcCompare').disabled")
     assert 'Delresultat' in p.inner_text('#wcCompareStatus'),p.inner_text('#wcCompareStatus')
@@ -50,6 +59,13 @@ def run(pw,engine,url,count):
     t=time.monotonic()
     p=openApp()
     review()
+    assert p.locator('#analysislist tbody tr').count()==count+37
+    with p.expect_download() as downloaded:
+        p.evaluate("$('wcReport').click()")
+    import json
+    report=json.loads(downloaded.value.path().read_text())
+    assert set(report)=={'version','pdfjs','hemskarm','workerStyrSidan','status','felkategori','procent','oppnaExtraDokument'}
+    assert '.pdf' not in str(report) and 'plan' not in str(report)
     print(engine,count,'restart + review',round(time.monotonic()-t,2))
     for repeat in range(2):
         t=time.monotonic()
@@ -61,10 +77,13 @@ def run(pw,engine,url,count):
         used=int(re.search(r'(\d+) återanvända',status)[1])
         assert used>=n+1 and (not repeat or used==p.evaluate("$('wcProgress').max"))
         assert p.evaluate('state.walls[0].length===3 && warmPDF.size<=3')
+        assert len(p.workers)<=5,len(p.workers)
+        assert p.evaluate('async()=>await archiveOp("readonly",o=>o.count())')==count
+        assert p.evaluate('WallReview.current.walls[0].links.length')>=2
     assert not errors,errors
     browser.close()
 with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Static,directory=os.getenv('APP_ROOT','.'))) as http, sync_playwright() as pw:
     threading.Thread(target=http.serve_forever,daemon=True).start()
-    for engine in ('webkit','chromium'):
+    for engine in os.getenv('ENGINES','webkit chromium').split():
         for count in (80,120):
             run(pw,engine,'http://localhost:%d/'%http.server_port,count)

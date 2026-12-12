@@ -174,3 +174,67 @@ test('Anslutningens avdrag påverkas inte av ordningen på indata',()=>{
  c.seeds.reverse()
  assert.deepEqual(c.run().map(w=>[w.id,w.q.length]),first)
 })
+test('Två filtrerade smygar i rådata och kort mellanparti utan eget förslag',()=>{
+ const c=row(['Dörr','Fönster'],160)
+ c.seeds.splice(1,1)
+ c.rawQuery=M.index(c.lines.slice(),800)
+ c.lines.splice(2,2)
+ const ws=c.run()
+ assert.equal(ws.length,1)
+ assert.equal(ws[0].openings.length,2)
+ assert.equal(ws[0].q.doors,1.89)
+ assert.equal(ws[0].q.windows,1.08)
+})
+test('Ofullständig fortsättning ger inget fritt mellanparti',()=>{
+ const c=row(['Dörr','Dörr'],160)
+ c.seeds.splice(1,1)
+ c.openings.pop()
+ const ws=c.run()
+ assert.equal(ws[0].openings.length,0)
+ assert.equal(ws[0].q.net,null)
+})
+test('Regel och isolering delar djup bara vid styrkt total',()=>{
+ const c=project()
+ c.defs.YV3={th:200,material:['25 GIPS','45x150 REGEL','150 ISOLERING','25 GIPS']}
+ c.add(0,4000)
+ c.lines.push([[0,-75],[4000,-75]],[[0,75],[4000,75]])
+ const w=c.run()[0]
+ assert.deepEqual(w.layers.map(l=>l.level),[1,2,2,3])
+ assert.deepEqual(w.layers.map(l=>l.length),[4000,4000,4000,4000])
+ const t=W.totals([w],[],scope.recipeQuantity)
+ assert.equal(t.layers.find(l=>l.name==='25 GIPS').length,8)
+ c.defs.YV3.th=230
+ assert.ok(c.run()[0].layers.every(l=>l.length===null))
+})
+test('Mått från modul ger ej avdrag, även med karm',()=>{
+ const c=row(['Dörr'])
+ c.openings[0].exact=false
+ c.lines.push([[1000,0],[1900,0]])
+ const w=c.run()[0]
+ assert.equal(w.q.net,null);assert.equal(w.q.doors,0)
+})
+test('Dubbel brygga från plan och tidigare motor ger ett avdrag',()=>{
+ const c=row(['Dörr'])
+ c.openings.unshift({...c.openings[0],bridge:true,exact:false})
+ const [w]=c.run()
+ assert.equal(w.openings.length,1)
+ assert.equal(w.q.doors,1.89)
+ c.openings[0].conflict=true
+ assert.equal(c.run().length,2)
+})
+test('Nod och avdrag redovisas bara en gång per anslutning',()=>{
+ const ws=junction(5900,-100)
+ assert.equal(ws.flatMap(w=>w.adjustments).length,1)
+ assert.ok(ws.every(w=>w.nodes.length===1))
+})
+test('Samma mått med decimalpunkt, kommatecken och mm summeras',()=>{
+ const c=project()
+ for(const [i,name] of ['200,0 mm BETONG','200.0 Betong'].entries()){
+  const type='IV'+(i+1)
+  c.defs[type]={th:200,material:[name]}
+  c.add(0,2000,i*1500,type)
+ }
+ const t=W.totals(c.run(),[],scope.recipeQuantity)
+ assert.equal(t.layers.length,1)
+ assert.equal(t.layers[0].length,4)
+})

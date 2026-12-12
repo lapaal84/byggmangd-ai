@@ -7,7 +7,7 @@ window.WallReview=(()=>{
  panel.innerHTML='<summary><b>Sammanhängande väggar · 0.5.16.1</b></summary>'+
  '<p>Förhandsgranskning av aktuell vy. Inga förslag läggs till i väggregistret här. Längd i m och area för en sida i m².</p>'+
  '<div id="wcStats"></div><label>Visa på ritningen<select id="wcFilter"><option value="all">Alla rekonstruerade</option><option value="reference">Referens 0.5.15.2</option><option value="exceptions">Avvikelser</option><option>Yttervägg</option><option>Innervägg</option><option value="openings">Öppningar</option><option value="duplicates">Alternativ och överlapp</option><option value="verified">Verifierade</option></select></label>'+
- '<button id="wcCompare">Kontrollera mot andra ritningar</button><button id="wcStop" hidden>Avbryt efter bladet</button><progress hidden id="wcProgress"></progress><div id="wcCompareStatus" role="status"></div>'+
+ '<button id="wcCompare">Kontrollera mot andra ritningar</button><button id="wcPause" hidden>Pausa efter bladet</button><button id="wcStop" hidden>Avbryt efter bladet</button><progress hidden id="wcProgress"></progress><div id="wcCompareStatus" role="status"></div>'+
  '<details><summary>Preliminära mängder per typ och material</summary><div id="wcTotals" style="overflow:auto"></div></details>'+
  '<div id="wcList" style="max-height:24vh;overflow:auto"></div>'
  $('rvAutoStatus').after(panel)
@@ -19,6 +19,7 @@ window.WallReview=(()=>{
  const colors={verified:'#00835d',likely:'#2063ca',uncertain:'#cb7100',conflict:'#ae0042'}
  const show=()=>active&&panel.open&&$('wcFilter').value!=='reference'&&active.token===reviewToken&&active.view===metricActive&&reviewMeters()===active.m
  function reset(){
+  if(job){job.stop=true;job.resume?.()}
   active=null;panel.hidden=true;detail.hidden=true
   $('wcList').replaceChildren();$('wcTotals').replaceChildren()
  }
@@ -81,9 +82,9 @@ window.WallReview=(()=>{
   for(const l of result.layers)line(l.name+' · '+fmt(l.length)+' m · '+fmt(l.gross)+' / '+fmt(l.net)+' m²')
   const missing=usable.filter(w=>!w.layers.length||w.layers.some(l=>!l.length))
   if(missing.length)line(missing.length+' väggar saknar helt eller delvis mätbara skikt.')
-  line('Material från projektets recept, före och efter spill')
+  line('Material från recept · teoretiskt + spill = beställningsmängd, före förpackningsavrundning')
   if(!result.materials.length)line('Inga beräkningsbara recept.')
-  for(const a of result.materials)line(a.name+' · '+fmt(a.base)+' → '+fmt(a.total)+' '+a.unit)
+  for(const a of result.materials)line(a.name+' · '+fmt(a.base)+' + '+fmt(a.total-a.base)+' = '+fmt(a.total)+' '+a.unit)
   if(result.omitted.length)line('Ej medräknade recept med oklar skiktkoppling eller längd · '+result.omitted.join(', '))
  }
  function describe(){
@@ -293,11 +294,37 @@ window.WallReview=(()=>{
    try{page?.cleanup()}finally{await doc.destroy()}
   }
  }
- $('wcStop').onclick=()=>{if(job){job.stop=true;$('wcStop').disabled=true}}
+ // Never export filenames, hashes, exception text, URLs, wall IDs or project fields.
+ const diagnosticsButton=document.createElement('button')
+ diagnosticsButton.id='wcReport'
+ diagnosticsButton.textContent='Hämta teknisk felrapport utan projektuppgifter'
+ $('retryArchive').after(diagnosticsButton)
+ let phase='redo',fault='ingen'
+ const faultCode=e=>['QuotaExceededError','AbortError','InvalidStateError','TypeError','RangeError'].includes(e?.name)?e.name:'analysfel'
+ diagnosticsButton.onclick=async()=>{
+  let interrupted=false
+  try{interrupted=!!(await journal('last'))&&!job}catch{fault='lokal lagring'}
+  const info={version:'0.5.16.1',pdfjs:window.pdfjsLib?.version||'saknas',
+   hemskarm:!!navigator.standalone||matchMedia('(display-mode: standalone)').matches,
+   workerStyrSidan:!!navigator.serviceWorker?.controller,
+   status:interrupted?'avbruten vid tidigare körning':phase,felkategori:fault,
+   procent:Math.floor($('wcProgress').position*100),oppnaExtraDokument:warmPDF.size}
+  download('ByggMangd-felrapport.json',JSON.stringify(info,null,2),'application/json')
+ }
+ const pause=$('wcPause')
+ pause.onclick=()=>{
+  if(!job)return
+  job.paused=!job.paused
+  pause.textContent=job.paused?'Fortsätt':'Pausa efter bladet'
+  if(!job.paused)job.resume?.()
+ }
+ $('wcStop').onclick=()=>{if(job){job.stop=true;job.resume?.();$('wcStop').disabled=true}}
  async function compare(){
   const a=active;if(!a||job)return
   const task=job={stop:false}
   const report=$('wcCompareStatus'),bar=$('wcProgress'),stop=$('wcStop')
+  phase='samordnar';fault='ingen'
+  pause.textContent='Pausa efter bladet';pause.hidden=false
   stop.hidden=bar.hidden=false;stop.disabled=false;$('wcCompare').disabled=true
   let read=0,failed=0,reused=0,linked=0
   const issues=[]
@@ -311,9 +338,19 @@ window.WallReview=(()=>{
    for(const sh of others){
     if(a!==active)return
     if(task.stop)break
+    const percent=Math.floor(100*read/bar.max)
+    if(task.paused){
+     report.textContent='Pausad · '+percent+' % · '+(others.length-read)+' blad kvar'
+     phase='pausad'
+     await new Promise(resolve=>{task.resume=resolve})
+     task.resume=null
+     if(a!==active)return
+     if(task.stop)break
+     phase='samordnar'
+    }
     const key=await digest([signature,sh.key,sh.page,sh.name,sh.kind])
     const safe=key&&signature&&[sh,a.sheet].every(s=>/^[a-f0-9]{64}$/.test(s.key))
-    report.textContent='Kontrollerar '+(read+1)+' av '+others.length+' · '+sh.name+' s. '+sh.page+' · kvar efter detta '+(others.length-read-1)
+    report.textContent=percent+' % · Kontrollerar '+(read+1)+' av '+others.length+' · '+sh.name+' s. '+sh.page+' · kvar efter detta '+(others.length-read-1)
     try{
      let rows=safe&&await journal(key)
      if(rows)reused++
@@ -327,7 +364,7 @@ window.WallReview=(()=>{
       const m=matches.get(a.walls[i])
       for(const field of ['facades','structure'])m[field].push(...row[field])
      })
-    }catch(error){failed++;issues.push(sh.name+' s. '+sh.page+' · '+error.message)}
+    }catch(error){fault=faultCode(error);failed++;issues.push(sh.name+' s. '+sh.page+' · '+error.message)}
     bar.value=++read
     await new Promise(resolve=>setTimeout(resolve,0))
    }
@@ -343,11 +380,12 @@ window.WallReview=(()=>{
    if(hits.facades.length===1||hits.structure.length===1)linked++
   }
    const more=read<others.length||failed>0
-   report.textContent=a.initial+' '+(more?'Delresultat · ':'')+read+' blad · '+reused+' återanvända · '+(others.length-read)+' kvar · '+linked+' väggar med en träff · '+failed+' olästa blad. Kontrollera våningsplan och orientering. Inga mängder ändrade. '+issues.slice(0,3).join(' · ')
+   phase=more?'delresultat':'klar'
+   report.textContent=(others.length?Math.floor(100*read/bar.max):100)+' % · '+a.initial+' '+(more?'Delresultat · ':'')+read+' blad · '+reused+' återanvända · '+(others.length-read)+' kvar · '+linked+' väggar med en träff · '+failed+' olästa blad. Kontrollera våningsplan och orientering. Inga mängder ändrade. '+issues.slice(0,3).join(' · ')
    if(a.focus)select(a.focus)
    $('wcCompare').textContent=more?'Återuppta kontroll':'Kontroll genomförd'
-  }catch(error){if(a===active)report.textContent='Kontrollen avbröts · '+error.message}
-  finally{job=null;bar.hidden=stop.hidden=true;$('wcCompare').disabled=false}
+  }catch(error){fault=faultCode(error);phase='fel';if(a===active)report.textContent='Kontrollen avbröts · '+error.message}
+  finally{if(phase==="samordnar"||phase==="pausad")phase="avbruten";job=null;pause.hidden=bar.hidden=stop.hidden=true;$('wcCompare').disabled=false}
  }
  $('wcCompare').onclick=compare
  return {show,run,reset,draw,get current(){return active}}
