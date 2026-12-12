@@ -84,3 +84,20 @@ Appkod d3d98eb. Syntetiska kontrollfall. De 81 tidigare Node-kontrollerna och 18
 - Utbyggnadsfallet i Node gav tre ytterväggar, tre dörrar och en anslutande innervägg med T-anslutning. Underlaget är konstruerat, med andra dimensioner, placeringar och beteckningar än användarens ritning. Ingenting i detta resultat fastställer det verkliga projektets längder eller mängder.
 
 Kör även `python -B tests/independent.py` och `python -B tests/elevation.py` med samma APP_ROOT som övriga prov. För jämförelse i walls.py ska de föregående skripten nu heta prior162-walls.js och prior162-wall-review.js.
+
+### Slutlig lokal körning av 0.5.16.2
+
+99 godkända Node-tester, inga underkända. Fördelning 12 kedjor, 10 geometri, 24 referens, 3 versionsskydd, 32 väggar och 18 fristående upptäcktsfall. De 34 TODO räknas inte som körda. Samtliga tre mikromätningar passerade. Slutlig median av elva körningar i Linux var 59 ms för 6 448 segment med 32 väggar och 96 öppningar helt utan referensförslag, 63 ms för 720 mått och 12 160 segment, 12 ms för rekonstruktion av 48 väggar med 144 öppningar med givna förslag. Det första fallet tog 177 ms när andra tester kördes samtidigt.
+
+Båda webbläsarna i simulerad iPad-profil klarade syntetisk PDF/ZIP, CSV, kalibrering, skalor, axlar, måttkedjor, geometriska konflikter, äldre projekt, separat lagring, uppgradering, versionsskydd, paus, avbrott, återupptagning och rapportfält. Arkivprov med 80 filer och 115 respektive 117 sidor bevarade registrerad vägg och PDF-nycklar efter två omstarter. Separat kontroll av aktiva workers efter import gav en worker för 80/117.
+
+| Motor | PDF/sidor | Import s | Ny sida och granskning s | Återupptagning s | Omtag med cache s |
+|---|---|---:|---:|---:|---:|
+| WebKit | 80/117 | 19,81 | 20,64 | 65,22 | 0,54 |
+| WebKit | 120/157 | 46,62 | 52,51 | 64,31 | 0,35 |
+| Chromium | 80/117 | 13,76 | 20,13 | 28,46 | 0,19 |
+| Chromium | 120/157 | 25,82 | 27,17 | 34,48 | 0,20 |
+
+En mätning per kombination med andra tester delvis parallellt. 114 respektive 154 relevanta jämförelseblad återanvändes vid nästa kontroll. Noll olästa blad. Sju färdiga blad återanvändes direkt vid återstart i respektive fall. Inga tider eller minnestoppar från fysisk iPad finns för versionen. Förväntade praktiska kontroller finns i [planen](UTVECKLINGSPLAN.md).
+
+Publicerat i separat testmiljö med [fa3bf3a](https://github.com/byggmangd-ai-test/byggmangd-ai-test.github.io/commit/fa3bf3ac1721124b73b5cf5c0221c8e20f4324b8). Alla 15 filer identiska med testbygget. WebKit och Chromium klarade även den publika adressens import, lagringsisolering, CSV, kontroll av äldre förslag, väggar med flera dörrar, fall utan ursprungsförslag, fasad med noll planöppningar och versionsstyrd cache. Produktionens startsida hade samma SHA-256 som 3828637. PR 1 fortsatt öppen. Fysisk iPad-verifiering av 0.5.16.2 återstår.
