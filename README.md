@@ -1,5 +1,6 @@
-# ByggMängd AI 0.5.14.2
+# ByggMängd AI 0.5.16.1
 
+Läs [arbetsreglerna](AGENTS.md) och [överlämningen](docs/OVERLAMNING.md). Se [projektminnet](docs/PROJEKTMINNE.md) och [testprotokollet](docs/TESTRESULTAT.md).
 Utvecklingsversion. Servera roten inklusive src och vendor över HTTPS eller lokalt med
 `python -m http.server 8000 --bind 127.0.0.1`. Öppna http://127.0.0.1:8000 på samma dator.
 MJS ska ha JavaScript-MIME. PDF.js 4.10.38 legacy och JSZip 3.10.1 ingår lokalt med licenser.

@@ -22,7 +22,7 @@ Kör Kontrollera mot andra ritningar för kompletterande analys av importerade b
 
 ## Praktiskt referensfall
 
-Användarens referens från 0.5.15.2 är 121 förslag, varav 35 med typ och 86 okända, på A-40-1-0101.pdf. Byggnad A, våning 10, höjd 2715 mm, tjocklek 70–500 mm och båda filtren aktiva. Ta samma vy och jämför referenslistan innan inställningarna ändras. Kontrollera särskilt YV02 i utbyggnaden. Följ varje dörrs båda smygar, kontrollera hörn och jämför antalet avdrag med faktiska öppningar. Totalmått får bara styra hela väggen om ändpunkterna överensstämmer. Originalfilen ingår inte i testpaketet och har inte körts här.
+Användarens referens från 0.5.15.2 är 121 förslag, varav 35 med typ och 86 okända på ett anonymiserat kontrollblad med båda filtren aktiva. Ta samma vy och jämför referenslistan innan inställningarna ändras. Kontrollera särskilt YV02 i utbyggnaden. Följ varje dörrs båda smygar, kontrollera hörn och jämför antalet avdrag med faktiska öppningar. Totalmått får bara styra hela väggen om ändpunkterna överensstämmer. Originalfilen ingår inte i testpaketet och har inte körts här.
 
 ## Reproduktion
 

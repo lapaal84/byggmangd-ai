@@ -1,0 +1,17 @@
+# Kända problem och bevisläge
+
+Prioritet P0 gäller stabilitet och förlust av data. P1 gäller mängdfel. P2 gäller användbarhet och vidareutveckling. [Testprotokollet](TESTRESULTAT.md) anger reproduktionsfall.
+
+| ID | Belägg och orsak | Status och nästa kontroll |
+|---|---|---|
+| P0-1 | iPad startade om vid samordning i 0.5.16. Koden behöll en PDF.js-instans per fil och frigjorde inte jämförelsesidorna explicit. 80 aktiva workers i Chromium bekräftar resursproblemet. Minnestryck som utlösare på iPad är en hypotes. | Stegvis läsning och städning införda. Prova samma paket på fysisk enhet. Vid upprepning behövs anonym teknisk rapport och, om tillgängligt, besked om iPadOS avslutat processen. |
+| P0-2 | 0.5.15 syntes efter omstart trots publicerad 0.5.16. Rätt version kom tillbaka vid ny start. Tidigare service worker saknade fetch-hantering. HTTP-cache eller återställd webbsession är möjliga förklaringar. | Ny versionskontroll vid styrd nätverksnavigering och integritetskontroll av skript i testbygget. Ingen garanti för en redan visad iPad-ögonblicksbild, första besök eller offline. |
+| P0-3 | Arkiv och projektlista kan skilja sig efter avbrott mellan två lagringar. Ett sådant avbrott har reproducerats syntetiskt. Det fastställer inte orsaken i varje äldre fall. | Filvis återläsning, felisolering och explicit återkoppling finns sedan 0.5.14.1–2. Radera aldrig data som felsökningsmetod. Kontrollera ledigt utrymme och att rätt hemskärmsapp används. |
+| P1-1 | Referensmotorn visade två sammanfogningar men rekonstruktionen noll öppningar. Tidigare adapter överförde antal i stället för alla mittpunkter. Filtrerade smygar kunde försvinna. Littera och moduler räcker inte alltid för avdrag. | Positioner, råstöd och diagnos införda. Den verkliga orsaken för var och en av de två öppningarna kräver kontroll mot originalet. |
+| P1-2 | 35 respektive 39 typade bland 121 förslag. Den andra räknaren läste även förifyllda fält. | Gemensam ögonblicksbild innan visningsfilter. Kontrollera 35 och 86 i samma vy. |
+| P1-3 | Yttervägg delades vid dörrar. Korta partier, parallella skikt, symboler, skraffering och brutna bågar kan skapa luckor eller falska förslag. | Två konturer och styrkt öppning krävs. Kontrollera utbyggnad och verkliga hörn. Kurvstödet omfattar vissa kubiska bågar, inte alla CAD-format. |
+| P1-4 | Rak summering av regel och isolering kan ge för stor tjocklek. Val av genomgående vägg, skiktsida och avslut kan vara tvetydigt. | Villkorlig gruppering och skiktgränser. Kontrollera mot väggtypsblad. Komplexa hörn, skilda höjder, specialreglar och partiella genomföringar kan kräva manuell bedömning. |
+| P1-5 | Samma höjdtal eller upprepade öppningar ger flera möjliga fasader och plan. Skyddet mot överlapp har lokal räckvidd. | Ingen automatisk registrering från jämförelser. Full samordning och revisioner återstår. |
+| P1-6 | Alternativa pappersformat och felkopplade mått kunde spärra en hel vy. | Format, robust stöd, kedjor och lokal konfliktkontroll införda. Skannade blad utan text och komplexa blandvyer kan kräva kalibrering. |
+| P2-1 | Fast testmärkning täckte reglage. | Statisk märkning i testbygget. Kontrollera i båda orienteringarna. |
+| P2-2 | Kontrollresultat i separat lokal databas använder utrymme. Vid kvotfel kan resultat saknas. Komplexa blad kan överskrida resursgränsen. | Fel räknas och redovisas. Gränsen 100 000 vektorsegment kontrolleras efter extraktion. Inget skydd mot alla minnestoppar i en enskild PDF. Automatisk gallring av gamla kontrollresultat återstår. |
